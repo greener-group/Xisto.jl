@@ -1,0 +1,4 @@
+Solute,SMILES,FreeSolv id,Temperature (C),Hydration free energy (kJ/mol),Uncertainty (kJ/mol)
+ethanol,CCO,mobley_2310185,25,-20.92,2.51
+hexane,CCCCCC,mobley_6812653,25,10.38,2.51
+cyclopentanol,C1CCC(C1)O,mobley_8899867,25,-22.97,2.51

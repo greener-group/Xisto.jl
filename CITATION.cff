@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use Xisto, please cite it as below."
+title: "Xisto: fitting force field parameters via extended-ensemble simulations"
+type: software
+authors:
+  - family-names: "Blanco-González"
+    given-names: "Alexandre"
+  - family-names: "Greener"
+    given-names: "Joe G."
+version: 0.1.0
+license: MIT
+keywords:
+  - molecular dynamics
+  - force fields
+  - free energy
+  - Julia

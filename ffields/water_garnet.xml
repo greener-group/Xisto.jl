@@ -1,0 +1,39 @@
+<ForceField>
+  <Info>
+    <DateGenerated>2026-07-22</DateGenerated>
+    <Source Source="Garnet" sourcePackage="Garnet" sourcePackageVersion="0.1.0">Generated with Garnet 0.1.0, see https://github.com/greener-group/garnet</Source>
+    <Reference>A Blanco-González, T K Schulze, E Rovers, J G Greener. Training a force field for proteins and small molecules from scratch. arXiv, 2026. DOI: https://doi.org/10.48550/arXiv.2603.16770</Reference>
+  </Info>
+  <AtomTypes>
+    <Type element="O" name="O1" class="O1" mass="15.9990"/>
+    <Type element="H" name="H1" class="H1" mass="1.0080"/>
+  </AtomTypes>
+  <Residues>
+    <Residue name="HOH">
+      <Atom name="O1" type="O1" charge="-0.9052"/>
+      <Atom name="H1" type="H1" charge="0.4526"/>
+      <Atom name="H2" type="H1" charge="0.4526"/>
+      <Bond atomName1="O1" atomName2="H1"/>
+      <Bond atomName1="O1" atomName2="H2"/>
+    </Residue>
+  </Residues>
+  <HarmonicBondForce>
+    <Bond type1="O1" type2="H1" length="0.0956" k="409553.4062"/>
+  </HarmonicBondForce>
+  <HarmonicAngleForce>
+    <Angle type1="H1" type2="O1" type3="H1" angle="1.8573" k="390.8512"/>
+  </HarmonicAngleForce>
+  <NonbondedForce coulomb14scale="0.5706" lj14scale="0.0000">
+    <UseAttributeFromResidue name="charge"/>
+    <Atom type="O1" sigma="1.0000" epsilon="0.0000"/>
+    <Atom type="H1" sigma="1.0000" epsilon="0.0000"/>
+  </NonbondedForce>
+  <CustomNonbondedForce energy="sqrt(epsilon1*epsilon2)*(((beta*exp(alpha))/(alpha-beta))*exp(-alpha*(r/((2^(1/6))*((sigma1+sigma2)/2))))-((alpha*exp(beta))/(alpha-beta))*exp(-beta*(r/((2^(1/6))*((sigma1+sigma2)/2)))))" bondCutoff="3">
+    <GlobalParameter name="alpha" defaultValue="12.1596"/>
+    <GlobalParameter name="beta" defaultValue="4.3263"/>
+    <PerParticleParameter name="sigma"/>
+    <PerParticleParameter name="epsilon"/>
+    <Atom type="O1" sigma="0.3332" epsilon="0.8552"/>
+    <Atom type="H1" sigma="0.2019" epsilon="0.0210"/>
+  </CustomNonbondedForce>
+</ForceField>

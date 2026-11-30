@@ -1,0 +1,9 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+Xisto = "9f9462cd-8c4b-4488-ac34-5081be6e29d8"
+
+[sources]
+Xisto = {path = ".."}
+
+[compat]
+Documenter = "1"

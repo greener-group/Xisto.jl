@@ -1,0 +1,7 @@
+Manifest*.toml
+/docs/build/
+/runs/
+.vscode/
+__pycache__/
+*.jl.cov
+*.jl.mem

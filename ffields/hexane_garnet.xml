@@ -1,0 +1,110 @@
+<ForceField>
+  <Info>
+    <DateGenerated>2026-08-04</DateGenerated>
+    <Source Source="Garnet" sourcePackage="Garnet" sourcePackageVersion="0.1.0">Generated with Garnet 0.1.0, see https://github.com/greener-group/garnet</Source>
+    <Reference>A Blanco-González, T K Schulze, E Rovers, J G Greener. Training a force field for proteins and small molecules from scratch. arXiv, 2026. DOI: https://doi.org/10.48550/arXiv.2603.16770</Reference>
+  </Info>
+  <AtomTypes>
+    <Type element="C" name="C1" class="C1" mass="12.0110"/>
+    <Type element="H" name="H1" class="H1" mass="1.0080"/>
+    <Type element="C" name="C2" class="C2" mass="12.0110"/>
+    <Type element="H" name="H2" class="H2" mass="1.0080"/>
+    <Type element="C" name="C3" class="C3" mass="12.0110"/>
+    <Type element="H" name="H3" class="H3" mass="1.0080"/>
+  </AtomTypes>
+  <Residues>
+    <Residue name="HEX">
+      <Atom name="C1" type="C1" charge="-0.4488"/>
+      <Atom name="H1" type="H1" charge="0.1350"/>
+      <Atom name="H2" type="H1" charge="0.1350"/>
+      <Atom name="H3" type="H1" charge="0.1350"/>
+      <Atom name="C2" type="C2" charge="-0.1813"/>
+      <Atom name="H4" type="H2" charge="0.1130"/>
+      <Atom name="H5" type="H2" charge="0.1130"/>
+      <Atom name="C3" type="C3" charge="-0.2270"/>
+      <Atom name="H6" type="H3" charge="0.1130"/>
+      <Atom name="H7" type="H3" charge="0.1130"/>
+      <Atom name="C4" type="C3" charge="-0.2270"/>
+      <Atom name="H8" type="H3" charge="0.1130"/>
+      <Atom name="H9" type="H3" charge="0.1130"/>
+      <Atom name="C5" type="C2" charge="-0.1813"/>
+      <Atom name="H10" type="H2" charge="0.1130"/>
+      <Atom name="H11" type="H2" charge="0.1130"/>
+      <Atom name="C6" type="C1" charge="-0.4488"/>
+      <Atom name="H12" type="H1" charge="0.1350"/>
+      <Atom name="H13" type="H1" charge="0.1350"/>
+      <Atom name="H14" type="H1" charge="0.1350"/>
+      <Bond atomName1="C1" atomName2="H1"/>
+      <Bond atomName1="C1" atomName2="H2"/>
+      <Bond atomName1="C1" atomName2="H3"/>
+      <Bond atomName1="C1" atomName2="C2"/>
+      <Bond atomName1="C2" atomName2="H4"/>
+      <Bond atomName1="C2" atomName2="H5"/>
+      <Bond atomName1="C2" atomName2="C3"/>
+      <Bond atomName1="C3" atomName2="H6"/>
+      <Bond atomName1="C3" atomName2="H7"/>
+      <Bond atomName1="C3" atomName2="C4"/>
+      <Bond atomName1="C4" atomName2="H8"/>
+      <Bond atomName1="C4" atomName2="H9"/>
+      <Bond atomName1="C4" atomName2="C5"/>
+      <Bond atomName1="C5" atomName2="H10"/>
+      <Bond atomName1="C5" atomName2="H11"/>
+      <Bond atomName1="C5" atomName2="C6"/>
+      <Bond atomName1="C6" atomName2="H12"/>
+      <Bond atomName1="C6" atomName2="H13"/>
+      <Bond atomName1="C6" atomName2="H14"/>
+    </Residue>
+  </Residues>
+  <HarmonicBondForce>
+    <Bond type1="C1" type2="H1" length="0.1089" k="309421.8750"/>
+    <Bond type1="C1" type2="C2" length="0.1527" k="204743.5625"/>
+    <Bond type1="C2" type2="H2" length="0.1090" k="307807.1875"/>
+    <Bond type1="C2" type2="C3" length="0.1529" k="203759.9062"/>
+    <Bond type1="C3" type2="H3" length="0.1090" k="307380.6875"/>
+    <Bond type1="C3" type2="C3" length="0.1529" k="203420.7500"/>
+  </HarmonicBondForce>
+  <HarmonicAngleForce>
+    <Angle type1="C1" type2="C2" type3="H2" angle="1.9445" k="382.5231"/>
+    <Angle type1="C1" type2="C2" type3="C3" angle="2.0202" k="553.8192"/>
+    <Angle type1="H1" type2="C1" type3="H1" angle="1.8406" k="318.1058"/>
+    <Angle type1="H1" type2="C1" type3="C2" angle="1.8940" k="394.0739"/>
+    <Angle type1="C2" type2="C3" type3="H3" angle="1.9638" k="373.5932"/>
+    <Angle type1="C2" type2="C3" type3="C3" angle="2.0345" k="540.9655"/>
+    <Angle type1="H2" type2="C2" type3="H2" angle="1.9060" k="311.5717"/>
+    <Angle type1="H2" type2="C2" type3="C3" angle="1.9430" k="375.2666"/>
+    <Angle type1="C3" type2="C3" type3="H3" angle="1.9677" k="373.4655"/>
+    <Angle type1="H3" type2="C3" type3="H3" angle="1.9300" k="310.3602"/>
+  </HarmonicAngleForce>
+  <PeriodicTorsionForce ordering="default">
+    <Proper type1="C1" type2="C2" type3="C3" type4="H3" periodicity1="1" phase1="0.0000" k1="-0.4769" periodicity2="2" phase2="3.1416" k2="0.3740" periodicity3="3" phase3="0.0000" k3="1.1202" periodicity4="4" phase4="3.1416" k4="-0.1675" periodicity5="5" phase5="0.0000" k5="0.0222" periodicity6="6" phase6="3.1416" k6="-0.0089"/>
+    <Proper type1="C1" type2="C2" type3="C3" type4="C3" periodicity1="1" phase1="0.0000" k1="3.0547" periodicity2="2" phase2="3.1416" k2="0.6152" periodicity3="3" phase3="0.0000" k3="2.1870" periodicity4="4" phase4="3.1416" k4="-0.4608" periodicity5="5" phase5="0.0000" k5="0.0874" periodicity6="6" phase6="3.1416" k6="-0.0380"/>
+    <Proper type1="H1" type2="C1" type3="C2" type4="H2" periodicity1="1" phase1="0.0000" k1="0.1229" periodicity2="2" phase2="3.1416" k2="-0.0090" periodicity3="3" phase3="0.0000" k3="0.5275" periodicity4="4" phase4="3.1416" k4="0.0312" periodicity5="5" phase5="0.0000" k5="-0.0196" periodicity6="6" phase6="3.1416" k6="0.0168"/>
+    <Proper type1="H1" type2="C1" type3="C2" type4="C3" periodicity1="1" phase1="0.0000" k1="0.0354" periodicity2="2" phase2="3.1416" k2="0.3745" periodicity3="3" phase3="0.0000" k3="1.4742" periodicity4="4" phase4="3.1416" k4="-0.1317" periodicity5="5" phase5="0.0000" k5="0.0389" periodicity6="6" phase6="3.1416" k6="0.0173"/>
+    <Proper type1="C2" type2="C3" type3="C3" type4="H3" periodicity1="1" phase1="0.0000" k1="-0.1232" periodicity2="2" phase2="3.1416" k2="0.1834" periodicity3="3" phase3="0.0000" k3="1.0104" periodicity4="4" phase4="3.1416" k4="-0.1381" periodicity5="5" phase5="0.0000" k5="0.0071" periodicity6="6" phase6="3.1416" k6="0.0265"/>
+    <Proper type1="C2" type2="C3" type3="C3" type4="C2" periodicity1="1" phase1="0.0000" k1="1.2203" periodicity2="2" phase2="3.1416" k2="0.1702" periodicity3="3" phase3="0.0000" k3="2.1801" periodicity4="4" phase4="3.1416" k4="-0.4966" periodicity5="5" phase5="0.0000" k5="0.0997" periodicity6="6" phase6="3.1416" k6="-0.0475"/>
+    <Proper type1="H2" type2="C2" type3="C3" type4="H3" periodicity1="1" phase1="0.0000" k1="0.1663" periodicity2="2" phase2="3.1416" k2="-0.0920" periodicity3="3" phase3="0.0000" k3="0.3296" periodicity4="4" phase4="3.1416" k4="0.0306" periodicity5="5" phase5="0.0000" k5="-0.0066" periodicity6="6" phase6="3.1416" k6="-0.0000"/>
+    <Proper type1="H2" type2="C2" type3="C3" type4="C3" periodicity1="1" phase1="0.0000" k1="-0.0679" periodicity2="2" phase2="3.1416" k2="0.0770" periodicity3="3" phase3="0.0000" k3="1.0393" periodicity4="4" phase4="3.1416" k4="-0.1350" periodicity5="5" phase5="0.0000" k5="-0.0000" periodicity6="6" phase6="3.1416" k6="0.0189"/>
+    <Proper type1="H3" type2="C3" type3="C3" type4="H3" periodicity1="1" phase1="0.0000" k1="0.2046" periodicity2="2" phase2="3.1416" k2="-0.0648" periodicity3="3" phase3="0.0000" k3="0.3455" periodicity4="4" phase4="3.1416" k4="0.0247" periodicity5="5" phase5="0.0000" k5="-0.0092" periodicity6="6" phase6="3.1416" k6="0.0044"/>
+  </PeriodicTorsionForce>
+  <NonbondedForce coulomb14scale="0.5706" lj14scale="0.0000">
+    <UseAttributeFromResidue name="charge"/>
+    <Atom type="C1" sigma="1.0000" epsilon="0.0000"/>
+    <Atom type="H1" sigma="1.0000" epsilon="0.0000"/>
+    <Atom type="C2" sigma="1.0000" epsilon="0.0000"/>
+    <Atom type="H2" sigma="1.0000" epsilon="0.0000"/>
+    <Atom type="C3" sigma="1.0000" epsilon="0.0000"/>
+    <Atom type="H3" sigma="1.0000" epsilon="0.0000"/>
+  </NonbondedForce>
+  <CustomNonbondedForce energy="sqrt(epsilon1*epsilon2)*(((beta*exp(alpha))/(alpha-beta))*exp(-alpha*(r/((2^(1/6))*((sigma1+sigma2)/2))))-((alpha*exp(beta))/(alpha-beta))*exp(-beta*(r/((2^(1/6))*((sigma1+sigma2)/2)))))" bondCutoff="3">
+    <GlobalParameter name="alpha" defaultValue="12.1596"/>
+    <GlobalParameter name="beta" defaultValue="4.3263"/>
+    <PerParticleParameter name="sigma"/>
+    <PerParticleParameter name="epsilon"/>
+    <Atom type="C1" sigma="0.3350" epsilon="0.9014"/>
+    <Atom type="H1" sigma="0.2942" epsilon="0.0334"/>
+    <Atom type="C2" sigma="0.3188" epsilon="0.8253"/>
+    <Atom type="H2" sigma="0.2927" epsilon="0.0354"/>
+    <Atom type="C3" sigma="0.3167" epsilon="0.8344"/>
+    <Atom type="H3" sigma="0.2927" epsilon="0.0354"/>
+  </CustomNonbondedForce>
+</ForceField>

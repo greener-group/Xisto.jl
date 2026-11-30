@@ -1,0 +1,16 @@
+Host,Guest,SMILES,Source,DOI,Temperature (C),Buffer,pH,Standard state,K,Uncertainty K,Binding enthalpy (kJ/mol),Uncertainty enthalpy (kJ/mol),Binding free energy (kJ/mol),Uncertainty free energy (kJ/mol),Uncertainty basis
+beta-cyclodextrin,cyclobutanol,OC1CCC1,R97,10.1021/jp962715n,25,phosphate 0.025+0.025 mol/kg,6.9,1 mol/kg,14,6,3.7,1.4,-6.5,1.4,2 SD of mean
+beta-cyclodextrin,cyclopentanol,OC1CCCC1,R97,10.1021/jp962715n,25,phosphate 0.025+0.025 mol/kg,6.9,1 mol/kg,172,5,-4.56,0.05,-12.76,0.08,2 SD of mean
+beta-cyclodextrin,1-methylcyclohexanol,CC1(O)CCCCC1,R97,10.1021/jp962715n,25,phosphate 0.025+0.025 mol/kg,6.9,1 mol/kg,1150,36,-9.58,0.29,-17.47,0.08,2 SD of mean
+beta-cyclodextrin,cis-2-methylcyclohexanol (racemic),CC1CCCCC1O,R97,10.1021/jp962715n,25,phosphate 0.025+0.025 mol/kg,6.9,1 mol/kg,981,22,-9.92,0.15,-17.08,0.06,2 SD of mean
+beta-cyclodextrin,trans-2-methylcyclohexanol (racemic),CC1CCCCC1O,R97,10.1021/jp962715n,25,phosphate 0.025+0.025 mol/kg,6.9,1 mol/kg,741,10,-8.66,0.09,-16.38,0.04,2 SD of mean
+beta-cyclodextrin,3-methylcyclohexanol (cis/trans mixture),CC1CCCC(O)C1,R97,10.1021/jp962715n,25,phosphate 0.025+0.025 mol/kg,6.9,1 mol/kg,830,16,-8.74,0.09,-16.66,0.05,2 SD of mean
+beta-cyclodextrin,cis-4-methylcyclohexanol,CC1CCC(O)CC1,R97,10.1021/jp962715n,25,phosphate 0.025+0.025 mol/kg,6.9,1 mol/kg,1462,26,-9.5,0.1,-18.07,0.05,2 SD of mean
+beta-cyclodextrin,trans-4-methylcyclohexanol,CC1CCC(O)CC1,R97,10.1021/jp962715n,25,phosphate 0.025+0.025 mol/kg,6.9,1 mol/kg,2130,61,-9.06,0.17,-19.0,0.07,2 SD of mean
+beta-cyclodextrin,cycloheptanol,OC1CCCCCC1,R97,10.1021/jp962715n,25,phosphate 0.025+0.025 mol/kg,6.9,1 mol/kg,2197,73,-12.37,0.12,-19.08,0.09,2 SD of mean
+beta-cyclodextrin,cyclooctanol,OC1CCCCCCC1,R97,10.1021/jp962715n,25,phosphate 0.025+0.025 mol/kg,6.9,1 mol/kg,4405,484,-16.4,0.5,-20.8,0.3,2 SD of mean
+beta-cyclodextrin,cyclopentanol,OC1CCCC1,L04,10.1021/jo035355q,25,phosphate 0.1 mol/dm3,7.2,1 M,168,3,-3.9,0.1,-12.7,0.04,SD of fit
+beta-cyclodextrin,cyclohexanol,OC1CCCCC1,L04,10.1021/jo035355q,25,phosphate 0.1 mol/dm3,7.2,1 M,707,4,-6.08,0.01,-16.26,0.01,SD of fit
+beta-cyclodextrin,cycloheptanol,OC1CCCCCC1,L04,10.1021/jo035355q,25,phosphate 0.1 mol/dm3,7.2,1 M,2344,92,-11.61,0.26,-19.23,0.1,SD of fit
+beta-cyclodextrin,cyclooctanol,OC1CCCCCCC1,L04,10.1021/jo035355q,25,phosphate 0.1 mol/dm3,7.2,1 M,4425,1,-15.7,0.01,-20.8,0.0,SD of fit
+beta-cyclodextrin,cyclohexanol,OC1CCCCC1,RI02,10.1021/ja027031+,25,phosphate,6.9,1 M,701,6,-6.3,0.1,-16.24,0.02,2 SD

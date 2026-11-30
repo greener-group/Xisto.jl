@@ -1,0 +1,49 @@
+name = "Xisto"
+uuid = "9f9462cd-8c4b-4488-ac34-5081be6e29d8"
+authors = ["Alexandre Blanco-González", "Joe G. Greener"]
+version = "0.1.0"
+
+[deps]
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Logging = "56ddb016-857b-54e1-b83d-db4d58db5568"
+Molly = "aa0f7f06-fcc0-5ec4-a7f3-a573f33f9c4c"
+ProgressMeter = "92933f4c-e287-5a05-a399-4b506db050ca"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+Serialization = "9e88b42a-f829-5b0c-bbe9-9e923198166b"
+TOML = "fa267f1f-6049-4f14-aa54-33bafae1ed76"
+Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
+
+[weakdeps]
+CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
+
+[extensions]
+XistoCUDAExt = "CUDA"
+
+# Molly.jl master until Molly 1.0 is released; then drop [sources] and set Molly = "1".
+[sources]
+Molly = {url = "https://github.com/JuliaMolSim/Molly.jl.git", rev = "master"}
+
+[compat]
+CUDA = "6"
+Dates = "1"
+Enzyme = "0.13.221"
+LinearAlgebra = "1"
+Logging = "1"
+Molly = "0.23.3, 1"
+Printf = "1"
+ProgressMeter = "1"
+Random = "1"
+Serialization = "1"
+TOML = "1"
+Test = "1"
+Unitful = "1"
+julia = "1.13.4"
+
+[extras]
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Printf", "Test"]
