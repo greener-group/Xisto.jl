@@ -250,7 +250,8 @@ synthetic_thermo_state(T) = ThermoState(
 const SYNTHETIC_STAGE = TSSStage(duration=1.0f0u"ps", frame_interval=0.1f0u"ps")
 const SYNTHETIC_ENSEMBLE = TSSEnsemble(
     [synthetic_thermo_state(T) for T in (290, 300)]; n_md_steps=10,
-    adaptive=TSSStage(duration=1.0f0u"ps"), production=SYNTHETIC_STAGE)
+    adaptive=TSSStage(duration=1.0f0u"ps"), production=SYNTHETIC_STAGE,
+    history_forgetting=Molly.TSSHistoryForgetting(alpha=0.2f0, n_epochs=8))
 const SYNTHETIC_TARGETS = TargetSet(
     [AverageTarget(SYNTHETIC_ENSEMBLE, DensityLogger(1); states=:all, reference=0.0,
                    scale=[0.5, 1.0], family=:synthetic)];

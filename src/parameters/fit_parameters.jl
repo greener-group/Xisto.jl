@@ -2,7 +2,7 @@ export FitParameters
 
 """
     FitParameters(; bounds=Dict(), charges::ChargeModel=FixedCharges(),
-                  regularization=RegularizationSettings())
+                  regularization=nothing)
 
 Which force-field parameters are trained, and how. Parameters are Molly's names, matched
 against the union of the parameter names of all ensembles; a parameter absent from an
@@ -15,7 +15,8 @@ ensemble contributes zero there.
   a `Tuple` `(lower, upper)` in the parameter's stored units, fixed for the run.
 - `charges` selects and trains the charge parameters ([`ChargeModel`](@ref)); charges are
   never bounded directly.
-- `regularization`: a [`RegularizationSettings`](@ref), or `nothing` for none.
+- `regularization`: `nothing` (the default) for no priors on the parameters, or a
+  [`RegularizationSettings`](@ref) that adds them to the loss the optimiser minimises.
 
 Parameters are trained in container order (names sorted), whatever the order or form of
 the selection: the latents are the charge model's, then the bounded parameters in container
@@ -30,7 +31,7 @@ struct FitParameters{C <: ChargeModel, R}
 end
 
 function FitParameters(; bounds=Dict{String, Float64}(), charges::ChargeModel=FixedCharges(),
-                       regularization=RegularizationSettings())
+                       regularization=nothing)
     entries = bounds isa AbstractDict ? collect(pairs(bounds)) : collect(bounds)
     checked = map(entries) do entry
         entry isa Pair || throw(ArgumentError("bounds must hold pattern => bound pairs"))

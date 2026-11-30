@@ -16,6 +16,11 @@ capture, seeded from the end of the accepted adaptive stage. The two stages are
   copies (any callable; see [`copy_configuration!`](@ref)).
 - `graph` and `tss_kwargs` (any `TSSState` keyword except `initial_f`) are passed to every
   `TSSState` Xisto builds; Xisto adds no TSS defaults of its own.
+- `history_forgetting` (a `tss_kwargs` keyword) is required: a
+  `Molly.TSSHistoryForgetting`, e.g. `Molly.TSSHistoryForgetting(alpha=0.2, n_epochs=8)`.
+  The readiness check of the adaptive stage estimates the uncertainty of the free energies
+  from the forgetting history, and several replicas need it too; without it a
+  `TSSEnsemble` cannot be built (`ArgumentError`).
 - `carry_bias=true` starts each epoch from the previous epoch's reported free energies.
 - `loggers` are monitoring-only Molly loggers, one `deepcopy` per replica of the
   production stage.
@@ -51,8 +56,13 @@ function TSSEnsemble(thermo_states::AbstractVector{<:ThermoState}; n_md_steps,
         "initial_f is managed by Xisto (carry_bias) and is not a TSSEnsemble keyword"))
     # Would otherwise reach TSSState only after the first equilibration.
     haskey(tss_kwargs, :parity) && throw(ArgumentError(
-        "the parity stage was removed (2026-11-23): production starts once the adaptive " *
+        "TSSEnsemble has no parity stage: production starts once the adaptive " *
         "readiness check passes; drop the parity keyword"))
+    get(tss_kwargs, :history_forgetting, nothing) isa Molly.TSSHistoryForgetting ||
+        throw(ArgumentError(
+            "a TSSEnsemble needs history_forgetting=Molly.TSSHistoryForgetting(...), e.g. " *
+            "Molly.TSSHistoryForgetting(alpha=0.2, n_epochs=8): the readiness check of the " *
+            "adaptive stage estimates the free-energy uncertainties from that history"))
     n_md_steps > 0 || throw(ArgumentError("n_md_steps must be positive, got $(n_md_steps)"))
     self_adjustment_steps > 0 || throw(ArgumentError(
         "self_adjustment_steps must be positive, got $(self_adjustment_steps)"))

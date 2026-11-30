@@ -106,7 +106,7 @@ Base.hash(a::EnsembleAverage, h::UInt) =
 
 A target requirement: the free-energy difference `F_j − F_i` between two states of
 `ensemble` (indices or `ThermoState` names) and its parameter gradient, read with
-[`Molly.free_energy_difference`](@ref) and [`Xisto.free_energy_gradient`](@ref).
+`Molly.free_energy_difference` and [`free_energy_gradient`](@ref).
 """
 struct FreeEnergyDifference{E}
     ensemble::E
@@ -338,7 +338,7 @@ end
 What a target reads at one parameter point: the replay averages of its requirements, their
 gradients (at the current parameters), the parameters and the active parameter names. Its
 accessors are [`Xisto.average`](@ref), [`Xisto.average_gradient`](@ref),
-[`Molly.free_energy_difference`](@ref), [`Xisto.free_energy_gradient`](@ref),
+`Molly.free_energy_difference`, [`free_energy_gradient`](@ref),
 [`Xisto.parameters`](@ref) and [`Xisto.active_names`](@ref).
 """
 struct TargetEvaluation{S,N<:NamedTuple,M<:NamedTuple}
@@ -387,9 +387,9 @@ function Molly.free_energy_difference(ev::TargetEvaluation, ensemble, i, j)
 end
 
 """
-    Xisto.free_energy_gradient(ev, ensemble, i, j)
+    free_energy_gradient(ev, ensemble, i, j)
 
-The parameter gradient of [`Molly.free_energy_difference`](@ref)`(ev, ensemble, i, j)`,
+The parameter gradient of `Molly.free_energy_difference``(ev, ensemble, i, j)`,
 one element per active parameter, in energy units (at the current parameters only).
 """
 function free_energy_gradient(ev::TargetEvaluation, ensemble, i, j)

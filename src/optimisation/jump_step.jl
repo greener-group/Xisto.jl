@@ -1,16 +1,16 @@
 export JumpStep
 
 """
-    JumpStep(; rule=:threshold, initial_radius=3.0, min_radius=1.2, max_radius=6.0,
+    JumpStep(; rule=:expected_loss, initial_radius=3.0, min_radius=1.2, max_radius=6.0,
              snr_threshold=2.0, guard_margin=1.0, kappa=Dict(), learn_kappa=true,
              kappa_prior_strength=1.0, shortfall_linear=0.0, shortfall_linear_sd=0.2,
              shortfall_distance=0.05, shortfall_distance_sd=0.05)
 
 The predict-and-jump outer step of [`ReplayTrustRegion`](@ref) (its `jump`; every
-refinement takes it, by default with `rule = :expected_loss`). The replay chain of an epoch ends at C, close to the
-sampled point A because reweighting loses its support (ESS) at a Fisher–Rao distance
-`Δs = √(2 KL)` of about 1–1.5 (KL the chain's conditional maximum over states). A
-first-order model of every fitted target at A (its value and gradient on the chain's
+refinement takes it). `rule = :expected_loss` is the default. The replay chain of an epoch
+ends at C, close to the sampled point A because reweighting loses its support (ESS) at a
+Fisher–Rao distance `Δs = √(2 KL)` of about 1–1.5 (KL the chain's conditional maximum over
+states). A first-order model of every fitted target at A (its value and gradient on the chain's
 training frames) stays accurate further for low-noise targets, so after the chain the
 step proposes a point B with `Δs(A, B) ≤ R` in the Fisher metric at A, and the next epoch
 samples at B instead of C. B starts from C, `B = C + Δ` with the model linearised at A, so
@@ -121,11 +121,11 @@ struct JumpStep
     shortfall_distance_sd::Float64
 end
 
-# The range of κ_f: guards only (a κ of 0 would let a family's noise steer; campaigns
+# The range of κ_f: guards only (a κ of 0 would let a family's noise steer; fits have
 #   measured 0.6 to 2.3).
 const JUMP_KAPPA_RANGE = (0.2, 5.0)
 
-function JumpStep(; rule::Symbol=:threshold, initial_radius=3.0, min_radius=1.2,
+function JumpStep(; rule::Symbol=:expected_loss, initial_radius=3.0, min_radius=1.2,
                   max_radius=6.0, snr_threshold=2.0, guard_margin=1.0,
                   kappa=Dict{Symbol,Float64}(), learn_kappa::Bool=true,
                   kappa_prior_strength=1.0, shortfall_linear=0.0, shortfall_linear_sd=0.2,

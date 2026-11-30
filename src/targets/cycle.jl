@@ -87,7 +87,7 @@ The parameter gradient of the free-energy difference `F_j − F_i` of a leg sour
 ``\\langle\\partial_\\theta u_j\\rangle_j-\\langle\\partial_\\theta u_i\\rangle_i`` in
 energy units: one element per active parameter, zero for a parameter absent from the
 source. Xisto implements it for its replay estimate of an ensemble at θ; a target reads
-it through [`Xisto.free_energy_gradient`](@ref)`(ev, ensemble, i, j)`.
+it through [`free_energy_gradient`](@ref)`(ev, ensemble, i, j)`.
 """
 function free_energy_gradient(src::ReplayFreeEnergies, i::Integer, j::Integer)
     kT = pair_thermal_energy(src.kT, i, j)

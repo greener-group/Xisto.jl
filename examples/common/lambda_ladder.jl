@@ -262,7 +262,7 @@ end
 
 """
 Return production (time step `dt`) and half-time-step equilibration integrators
-for a leg at `temperature`; the solvated leg is coupled to `campaign_barostat` (barostat.jl)
+for a leg at `temperature`; the solvated leg is coupled to `example_barostat` (barostat.jl)
 at `pressure` and `temperature`, its first trial volume step from the box's `boundary`.
 """
 function tss_integrators(; dt, temperature, pressure, float_type, is_vacuum=false,
@@ -280,8 +280,8 @@ function tss_integrators(; dt, temperature, pressure, float_type, is_vacuum=fals
     # Two barostats: each keeps its own adapted trial step.
     return (
         Langevin(; dt, temperature, friction, remove_CM_motion=100,
-                 coupling=(campaign_barostat(pressure, temperature, boundary),)),
+                 coupling=(example_barostat(pressure, temperature, boundary),)),
         Langevin(; dt=dt/2, temperature, friction, remove_CM_motion=100,
-                 coupling=(campaign_barostat(pressure, temperature, boundary),)),
+                 coupling=(example_barostat(pressure, temperature, boundary),)),
     )
 end

@@ -180,7 +180,7 @@ const WATER_MODELS = (
 #   epochs with no validation epoch; its λ legs serve only the monitoring, so they run
 #   10 ns;
 # - stage 2 (`FULL_RUN`, `VALIDATION_RUN`) starts from stage 1's parameters and fits all
-#   four families, with the dielectric tolerance at 15% of ε (the Vega–Abascal 5% is for
+#   five families, with the dielectric tolerance at 15% of ε (the Vega–Abascal 5% is for
 #   a model whose geometry is trained), for 10 + 2 epochs.
 #   Its regularisation reference stays the force field's values (`refine!`'s
 #   `initial_parameters`).
@@ -585,7 +585,7 @@ end
 # `boundary`: the box the barostat's first trial volume step comes from (barostat.jl).
 temperature_integrator(temperature, boundary; dt=DT, pressure=P0) = Langevin(
     dt=dt, temperature=temperature, friction=FT(1)u"ps^-1",
-    coupling=(campaign_barostat(pressure, temperature, boundary),), remove_CM_motion=100)
+    coupling=(example_barostat(pressure, temperature, boundary),), remove_CM_motion=100)
 
 state_name(temperature_c) = "$(temperature_c)C"
 

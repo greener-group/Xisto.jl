@@ -634,7 +634,7 @@ end
 
 if abspath(PROGRAM_FILE) == @__FILE__
     usage = "usage: julia --project=. $(PROGRAM_FILE) <run_dir> [--quick] " *
-            "[--resume [--stop-training]] [--leg-devices=<leg>:<cpu|keep|gpu>,...] " *
+            "[--resume [--stop-training]] [--leg-devices=<leg>:<cpu|keep|N>,...] " *
             "[--max-concurrent-legs=<n>]"
     for arg in filter(startswith("--"), ARGS)
         arg in ("--quick", "--resume", "--stop-training") ||

@@ -307,7 +307,7 @@ end
     mktempdir() do dir
         pending = (; loss_start=0.0, loss_start_se=0.0, predicted_change=-1.0)
         out = epoch(MersenneTwister(20261020), tiny_settings(1e-6), dir;
-                    jump=(; settings=JumpStep(), radius=3.0, pending, blocked=nothing,
+                    jump=(; settings=JumpStep(rule=:threshold), radius=3.0, pending, blocked=nothing,
                           learning=nothing))
         judgment = out.result.jump_judgment
         @test judgment.loss == out.result.fresh_loss_diagnostic.loss

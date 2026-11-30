@@ -35,7 +35,8 @@ family without a term uses `fallback`. `terms` maps family names to terms. The k
 `terms`, with defaults `RegularizationTerm(:absolute_l2)`, `:log_ratio_l2` for the next
 three, and `RegularizationTerm(:absolute_l2; scale=:reference)` for `bonded`; a family
 given both ways is an error. Charge priors must be absolute L2 with a numeric scale.
-`FitParameters(regularization=nothing)` turns regularisation off.
+Regularisation is off unless a fit asks for it, e.g.
+`FitParameters(; bounds, regularization=RegularizationSettings())`.
 """
 struct RegularizationSettings{F}
     terms::Dict{Symbol, RegularizationTerm}

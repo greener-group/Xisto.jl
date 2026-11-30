@@ -270,7 +270,8 @@ epoch_rng(seed::Integer, epoch::Integer) = MersenneTwister(
     refine!(build_problem, algorithm::ReplayTrustRegion; run_dir, n_epochs,
             n_validation_epochs=1, seed, resume=false, show_progress=false,
             validation=nothing, convergence=nothing, leg_devices=nothing,
-            max_concurrent_legs=nothing) -> RefinementResult
+            max_concurrent_legs=nothing, initial_parameters=nothing,
+            initial_parameters_source=nothing) -> RefinementResult
 
 Refine the parameters of the [`RefinementProblem`](@ref) that `build_problem()` returns.
 Up to `n_epochs` training epochs run; the run stops early when an epoch's evaluation is

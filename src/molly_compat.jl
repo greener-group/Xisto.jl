@@ -89,7 +89,7 @@ ParameterSchema(names::Vector{String}) =
 
 A fixed-key dictionary of force-field parameters, backed by a values vector.
 
-Built from one or more unitless systems: the union by name of `Molly.extract_parameters`
+Built from one or more systems (with or without units): the union by name of `Molly.extract_parameters`
 over the systems, without any `*_mass` key, and of the constraint-geometry parameters of
 their constraints ([`constraint_geometry_parameters`](@ref): the `r0` and `θ0` keys of the
 bonds and angles that Molly's setup turned into constraints). Charges are Molly's

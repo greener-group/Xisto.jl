@@ -35,7 +35,8 @@ water_state(T; name="T$(Int(T))") = ThermoState(
 stage(; frames=false) = TSSStage(duration=FT(1)u"ps",
                                  frame_interval=frames ? FT(0.1)u"ps" : nothing)
 ensemble(states) = TSSEnsemble(states; n_md_steps=10, adaptive=stage(),
-                               production=stage(frames=true))
+                               production=stage(frames=true),
+                               history_forgetting=Molly.TSSHistoryForgetting(alpha=FT(0.2), n_epochs=8))
 
 const LIQUID = ensemble([water_state(T) for T in (290, 300, 310)])
 const GAS = ensemble([water_state(T; name="gas$(Int(T))") for T in (290, 310)])

@@ -38,7 +38,9 @@ stages(; kwargs...) = merge((
 ), values(kwargs))
 
 water_ensemble(states=water_states(); kwargs...) = TSSEnsemble(
-    states; n_md_steps=10, stages()..., kwargs...)
+    states; n_md_steps=10, stages()...,
+    history_forgetting=Molly.TSSHistoryForgetting(alpha=FT(0.2), n_epochs=8),
+    kwargs...)
 
 @testset "TSS stages in time" begin
     # An extension defaults to the stage's duration.
@@ -72,7 +74,8 @@ end
                          gamma=fill(inv(3), 3), adaptive_gamma=nothing)
     @test template_states(ens) === ens.thermo_states
     @test all(template_states(ens) .=== states)
-    @test ens.tss_kwargs == (gamma=fill(inv(3), 3), adaptive_gamma=nothing)
+    @test ens.tss_kwargs.gamma == fill(inv(3), 3) && isnothing(ens.tss_kwargs.adaptive_gamma)
+    @test ens.tss_kwargs.history_forgetting isa Molly.TSSHistoryForgetting
     # The stages are scheduled in the ensemble's cycles (10 steps of 2 fs, one per adjustment).
     p = ens.schedules.production
     @test (p.n_cycles, p.frame_interval, p.n_replicas, p.max_extensions, p.extension_cycles) ==
@@ -85,6 +88,9 @@ end
     mixed_dt = water_states()
     mixed_dt[2] = ThermoState(water_box(), langevin(TEMPERATURES[2]; dt=FT(1)u"fs"))
     @test_throws ArgumentError water_ensemble(mixed_dt)
+    # The readiness check needs the forgetting history: no ensemble without it.
+    @test_throws ArgumentError TSSEnsemble(states; n_md_steps=10, stages()...)
+    @test_throws ArgumentError water_ensemble(states; history_forgetting=nothing)
 end
 
 @testset "parameters are injected into every state, never into the templates" begin
@@ -252,7 +258,7 @@ end
         stages(production=TSSStage(duration=FT(2)u"ps", frame_interval=FT(20)u"fs",
                                    n_replicas=5))...,
         graph=Molly.tss_grid_graph((4,); window_size=(2,), periodic=(false,)),
-        gamma=fill(inv(4), 4), adaptive_gamma=nothing)
+        gamma=fill(inv(4), 4), adaptive_gamma=nothing, history_forgetting=Molly.TSSHistoryForgetting(alpha=FT(0.2), n_epochs=8))
     settings = TSSValiditySettings(max_tss_standard_error_kbt=Inf)
     run = prepare!(ens, nothing, nothing, MersenneTwister(11); leg=:water,
                    validity_settings=settings, n_threads=1)

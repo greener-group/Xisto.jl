@@ -39,7 +39,8 @@ water_ensemble(; production_time=FT(2)u"ps", dispersion_correction=false,
     production=TSSStage(duration=production_time, frame_interval=FT(20)u"fs", n_replicas=production_replicas,
                         max_extensions=production_extensions, extension=FT(0.4)u"ps"),
     equilibrate! = MinimizeAndSimulate(n_steps=200),
-    gamma=fill(inv(3), 3), adaptive_gamma=nothing)
+    gamma=fill(inv(3), 3), adaptive_gamma=nothing,
+    history_forgetting=Molly.TSSHistoryForgetting(alpha=FT(0.2), n_epochs=8))
 
 const SELECTION = Dict("atom_tip3p-O_σ" => 0.05, "atom_tip3p-O_ϵ" => 0.05)
 

@@ -13,26 +13,26 @@ using Molly
 using TOML
 
 """
-Steps between Monte Carlo volume moves of [`campaign_barostat`](@ref). It divides the TSS
+Steps between Monte Carlo volume moves of [`example_barostat`](@ref). It divides the TSS
 segments (`n_md_steps = 50`), so every segment holds the same attempts whatever its state.
 """
-const CAMPAIGN_BAROSTAT_STEPS = 25
+const EXAMPLE_BAROSTAT_STEPS = 25
 
 """
-    campaign_barostat(pressure, temperature, boundary)
+    example_barostat(pressure, temperature, boundary)
 
 The examples' barostat: Molly's `MonteCarloBarostat` with an attempt every
-[`CAMPAIGN_BAROSTAT_STEPS`](@ref) steps. Its acceptance uses `temperature`, so each
+[`EXAMPLE_BAROSTAT_STEPS`](@ref) steps. Its acceptance uses `temperature`, so each
 thermodynamic state needs its own, at the state's temperature (the TSS active state runs
 the integrator of the state it is in). `boundary` sets only the first trial volume step
 (1 % of its volume; Molly adapts it towards half acceptance).
 """
-campaign_barostat(pressure, temperature, boundary) =
-    MonteCarloBarostat(pressure, temperature, boundary; n_steps=CAMPAIGN_BAROSTAT_STEPS)
+example_barostat(pressure, temperature, boundary) =
+    MonteCarloBarostat(pressure, temperature, boundary; n_steps=EXAMPLE_BAROSTAT_STEPS)
 
 """
 Refuse to resume the run in `run_dir` if an ensemble with a pressure was not sampled with
-[`campaign_barostat`](@ref), as recorded in its `metadata.toml` (`couplings`;
+[`example_barostat`](@ref), as recorded in its `metadata.toml` (`couplings`;
 runs written by earlier versions record none and used the C-rescale barostat): resume such a
 run with the code it was started with.
 """
@@ -42,7 +42,7 @@ function check_run_barostat(run_dir)
     for change in get(metadata, "changes", [])
         ensembles = get(get(change, "problem", Dict()), "ensembles", ensembles)
     end
-    expected = ["MonteCarloBarostat(n_steps=$(CAMPAIGN_BAROSTAT_STEPS))"]
+    expected = ["MonteCarloBarostat(n_steps=$(EXAMPLE_BAROSTAT_STEPS))"]
     for (leg, ensemble) in ensembles
         all(==("none"), ensemble["pressures"]) && continue
         recorded = get(ensemble, "couplings", nothing)

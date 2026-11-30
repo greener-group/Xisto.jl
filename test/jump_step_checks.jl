@@ -129,7 +129,7 @@ end
 end
 
 @testset "jump judgement: radius update and rejection" begin
-    settings = JumpStep(initial_radius=3.0, min_radius=1.2, max_radius=6.0)
+    settings = JumpStep(rule=:threshold, initial_radius=3.0, min_radius=1.2, max_radius=6.0)
     # L_A = 20 ± 0.5, predicted change -4 (L_pred = 16).
     pending = (; loss_start=20.0, loss_start_se=0.5, predicted_change=-4.0)
     judged(loss, radius=3.0) = judge_jump(settings, radius, pending,

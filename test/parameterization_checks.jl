@@ -61,7 +61,8 @@ function exact_training(ctx, atoms)
     lj_atoms = filter(i -> !iszero(ctx.params[idxs.ϵ[i]]), atoms)
     bounded = Dict(names[j] => 0.05 for i in lj_atoms for j in (idxs.σ[i], idxs.ϵ[i]))
     return FitParameters(bounds=bounded,
-                         charges=QEqCharges(select=unique(names[idxs.charge[atoms]]), radius=0.05))
+                         charges=QEqCharges(select=unique(names[idxs.charge[atoms]]), radius=0.05),
+                         regularization=RegularizationSettings())
 end
 
 @testset "latent parameter map and its chain rule" begin

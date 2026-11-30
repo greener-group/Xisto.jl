@@ -15,7 +15,7 @@ export ReplayTrustRegion
                       max_loss_increase=0.0, min_step_norm=1e-10,
                       near_orthogonal_angle_deg=80.0,
                       max_target_standard_error=Inf, test_fraction=0.3, test_patience=2,
-                      max_no_step_epochs=2, jump=JumpStep(rule=:expected_loss))
+                      max_no_step_epochs=2, jump=JumpStep())
 
 The canonical refinement algorithm: a damped Levenberg–Marquardt trust-region step on the
 problem's loss, then a replay chain with line search, the KL cap and the ESS-retention
@@ -39,8 +39,7 @@ retry, on archives sampled through the ensembles' epoch protocol.
   evaluates the held-out loss after each proposal, stops after `k` proposals in a row
   without a new lowest and returns the prefix with the lowest (the start if none is);
   `0` gates every line-search trial on the held-out loss instead and stops the chain at
-  the first proposal that cannot lower it, which cut real gains on noisy archives in the
-  step-63 comparison.
+  the first proposal that cannot lower it, which can cut real gains on noisy archives.
 - `max_no_step_epochs`: an epoch whose chain keeps no step (no accepted proposal, or the
   start as its best prefix, for any stop reason) keeps its parameters and the next epoch
   samples afresh, for at most this many epochs in a row; one more ends training
@@ -122,7 +121,7 @@ function ReplayTrustRegion(;
         recompute_neighbors=true, fisher_regularization=1e-8, jacobi_epsilon=1e-12, max_loss_increase=0.0,
         min_step_norm=1e-10, near_orthogonal_angle_deg=80.0, max_target_standard_error=Inf,
         test_fraction=0.3, test_patience=2, max_no_step_epochs=2,
-        jump::JumpStep=JumpStep(rule=:expected_loss))
+        jump::JumpStep=JumpStep())
     # Fields named differently in the internal settings are checked here, with their own
     #   names; the internal constructors below check the rest as they always have.
     isnothing(fisher_damping) || isfinite(fisher_damping) && fisher_damping > 0 ||
