@@ -17,7 +17,6 @@ makedocs(;
     format=Documenter.HTML(; prettyurls=get(ENV, "CI", "false") == "true",
                            size_threshold=512 * 2^10),
     checkdocs=:exports,
-    remotes=nothing,    # set to the GitHub repository once it exists
 )
 
-deploydocs(; repo="github.com/<owner>/Xisto.jl.git", devbranch="main", push_preview=true)
+deploydocs(; repo="github.com/greener-group/Xisto.jl.git", devbranch="main", push_preview=true)
