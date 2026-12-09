@@ -21,17 +21,13 @@ CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
 [extensions]
 XistoCUDAExt = "CUDA"
 
-# Molly.jl master until Molly 1.0 is released; then drop [sources] and set Molly = "1".
-[sources]
-Molly = {url = "https://github.com/JuliaMolSim/Molly.jl.git", rev = "master"}
-
 [compat]
 CUDA = "6"
 Dates = "1"
 Enzyme = "0.13.221"
 LinearAlgebra = "1"
 Logging = "1"
-Molly = "0.23.3, 1"
+Molly = "1"
 Printf = "1"
 ProgressMeter = "1"
 Random = "1"
