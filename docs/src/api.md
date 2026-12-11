@@ -1,16 +1,17 @@
 # API reference
 
-The exported names of Xisto, grouped by what they are for. [Defining a fit](guide.md) shows how
-they fit together; functions and types that are not exported are listed under
-[Internals](internals.md).
+The public names of Xisto, grouped by what they are for. Most are exported; those written
+`Xisto.name` are public but not exported, mainly the interface for extending Xisto (see
+[Extending Xisto](guide.md#Extending-Xisto)). [Defining a fit](guide.md) shows how they fit
+together; functions and types that are not public are listed under [Internals](internals.md).
 
 ## Running a fit
 
 ```@docs
 RefinementProblem
 refine!
-RefinementResult
-EpochRecord
+Xisto.RefinementResult
+Xisto.EpochRecord
 ```
 
 ## Algorithm
@@ -21,7 +22,7 @@ JumpStep
 ConvergenceRule
 SplitValidation
 SplitCheck
-settings_from_env
+Xisto.settings_from_env
 ```
 
 ## Ensembles and sampling
@@ -37,14 +38,14 @@ copy_configuration!
 ## Targets and losses
 
 ```@docs
-AbstractTarget
+Xisto.AbstractTarget
 EnsembleAverage
 AverageTarget
 DerivedTarget
 FreeEnergyTarget
-free_energy_gradient
+Xisto.free_energy_gradient
 ReducedPotential
-AbstractLoss
+Xisto.AbstractLoss
 MSELoss
 HuberLoss
 ```
@@ -54,9 +55,41 @@ HuberLoss
 ```@docs
 FFParameterSet
 FitParameters
-ChargeModel
+Xisto.ChargeModel
 FixedCharges
 QEqCharges
 RegularizationSettings
 RegularizationTerm
+```
+
+## Extending Xisto
+
+```@docs
+Xisto.TargetEvaluation
+Xisto.target_entries
+Xisto.target_requirements
+Xisto.target_values
+Xisto.target_gradients
+Xisto.FreeEnergyDifference
+Xisto.average
+Xisto.average_gradient
+Xisto.parameters
+Xisto.active_names
+Xisto.TargetEntry
+Xisto.loss_value
+Xisto.loss_gradient
+Xisto.loss_curvature
+Xisto.observable
+Xisto.observable_gradient
+Xisto.observable_coordinate_gradient
+Xisto.depends_on_parameters
+Xisto.depends_on_coordinates
+Xisto.uses_neighbors
+Xisto.parameter_atoms
+Xisto.ChargeSetup
+Xisto.ChargeConstraint
+Xisto.charge_history_rows
+Xisto.parameter_family
+Xisto.constraint_geometry_parameters
+Xisto.template_states
 ```

@@ -1,4 +1,5 @@
-export refine!, RefinementResult, EpochRecord
+export refine!
+public RefinementResult, EpochRecord
 
 # Supervisor-side history: fresh-archive losses, replay calibration, epoch outcomes.
 

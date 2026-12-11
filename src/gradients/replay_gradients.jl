@@ -406,6 +406,36 @@ function validate_gradient_pme_safety(thermo_states)
     return true
 end
 
+"""
+Check that every system of `systems` holds, for each parameter of `params` it has, the
+container's value, and so does every system of `constraint_systems` for its
+constraint-geometry parameters (`constraint_geometry_parameters`): the replay injects those
+values into every state and maps every state's frames with that constraint geometry, so a
+state whose own differ (another dielectric, scaled charges, another constrained bond
+length) would be replayed with another Hamiltonian than the one it was sampled with.
+"""
+function check_state_parameter_values(systems, params::FFParameterSet; ff=nothing,
+                                      constraint_systems=())
+    function check(k, name, value)
+        i = schema_slot(params.schema, name)
+        i == 0 && return nothing
+        expected = Float64(params.values[i])
+        isapprox(Float64(value), expected; rtol=1e-6, atol=1e-8) || throw(ArgumentError(
+            "state $k has $name = $value, but the replay would use $expected (the " *
+            "first state's value that has it): the replay needs states whose parameter " *
+            "values are the same"))
+        return nothing
+    end
+    for (k, sys) in pairs(systems), (name, value) in Molly.extract_parameters(sys, ff)
+        check(k, name, value)
+    end
+    for (k, sys) in pairs(constraint_systems),
+            (name, value) in constraint_geometry_parameters(sys)
+        check(k, name, value)
+    end
+    return true
+end
+
 # The unitless copies are converted with grad_safe=true, so the source states need not be
 function molly_gradient_context(thermo_states; ff=nothing, active_indices=nothing,
                                 gradient_float_type=Float64)
@@ -416,6 +446,8 @@ function molly_gradient_context(thermo_states; ff=nothing, active_indices=nothin
     validate_gradient_pme_safety(cpu_states)
     systems = [ts.system for ts in states]
     params = parameter_set([ts.system for ts in cpu_states], systems; ff)
+    check_state_parameter_values([ts.system for ts in cpu_states], params; ff,
+                                 constraint_systems=systems)
     # One plan per state: a plan keeps its own system's atoms (λ, alchemical role) and
     #   interaction lists. The container has no `*_mass` keys, so atoms keep their masses.
     plans = [Molly.ParameterPlan(ts.system, params) for ts in cpu_states]
@@ -954,6 +986,18 @@ function validate_physical_reduced_potentials(ctx, source, physical_u;
     return physical_u
 end
 
+"""
+Whether Molly's `assemble_mbar_inputs` gives every state of `ctx` its own energy. Its
+alchemical partition shares only the interactions that every state has identically, gives
+each state only the pairs of changed atoms beyond them, and uses the first state's neighbour
+finder: exact when the states share one Hamiltonian and neighbour signature, or when the
+context's own partition (the same construction, checked against each state's whole energy)
+holds. Otherwise a state with, say, another pairwise interaction would lose it.
+"""
+molly_mbar_assembly_exact(ctx::MollyGradientContext) =
+    shared_neighbor_signature(ctx.thermo_states, eachindex(ctx.thermo_states)) &&
+    (n_distinct_hamiltonians(ctx.thermo_states) == 1 || !isnothing(ctx.partition))
+
 function mbar_physical_reduced_potentials(ctx::MollyGradientContext, source, params;
                                           check_archive=true,
                                           worker_contexts=nothing,
@@ -974,8 +1018,11 @@ function mbar_physical_reduced_potentials(ctx::MollyGradientContext, source, par
     boundaries = [[replay_source_geometry(ctx, source, frame_i)[2] for frame_i in indices]
                   for indices in frame_indices]
     # Molly's `assemble_mbar_inputs` threads over frames with every thread on the states' own
-    #   PME, whose grids are mutable: PME energies go through private worker copies instead
-    if isnothing(worker_contexts) && gradient_context_has_pme(ctx)
+    #   PME, whose grids are mutable: PME energies go through private worker copies instead.
+    #   States it would not give their own energies (`molly_mbar_assembly_exact`) go through
+    #   the replay's Hamiltonian groups as well.
+    if isnothing(worker_contexts) &&
+       (gradient_context_has_pme(ctx) || !molly_mbar_assembly_exact(ctx))
         worker_contexts = replay_gradient_worker_contexts(
             ctx, replay_frame_worker_count(eachindex(frames); parallel))
     end

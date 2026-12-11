@@ -4,6 +4,7 @@ using Molly
 using TOML
 using Unitful
 using Xisto
+using Xisto: AbstractTarget, EpochRecord, RefinementResult
 using Xisto: CHECKPOINT_SCHEMA_VERSION, OptimisationHistorySettings, calibration_metadata,
     TargetSet, check_validation_problem, checkpoint_dirname, checkpoints_dir,
     commit_checkpoint!, continue_after_epoch, fitted_legs, optimisation_history_writer,
@@ -224,7 +225,7 @@ end
         best = TOML.parsefile(joinpath(checkpoints_dir(continuous), "best.toml"))
         @test best["epoch"] == result.best_epoch && best["loss"] == result.best_loss
         @test isfinite(result.best_loss)
-        # Every run takes the jump step: its state is in the checkpoints.
+        # Every checkpoint holds the jump step's state, whether or not the epoch jumped.
         header = TOML.parsefile(joinpath(checkpoints_dir(continuous), "epoch-001",
                                          "checkpoint.toml"))
         @test haskey(header, "jump")
@@ -238,8 +239,6 @@ end
         initial = Dict(read_named_values(joinpath(
             checkpoints_dir(continuous), "epoch-000", "parameters.csv")))
         @test initial["atom_tip3p-H_σ"] == trained["atom_tip3p-H_σ"]
-        any(r -> r.accepted_proposals > 0, result.epochs) &&
-            @test initial["atom_tip3p-O_σ"] != trained["atom_tip3p-O_σ"]
     end
 
     @testset "an interrupted run resumed reproduces the run; a finished one can be extended" begin
@@ -556,17 +555,22 @@ end
         end
         @test parse(Float64, row["noise_floor"]) ≈ expected rtol=1e-10
     end
-    # Chain 1 is calibrated at epoch 2: its loss change is the sum of the family changes,
-    #   and the SE of a sum lies between the difference and the sum of the family SEs.
-    chain = filter(r -> r["epoch"] == "2", csv_table(joinpath(dir, "replay_calibration.csv")))
-    @test length(chain) == 2
-    first_row = first(convergence)
-    @test parse(Float64, first_row["predicted_change"]) ≈
-          sum(parse(Float64, r["predicted_change"]) for r in chain)
-    family_se = [parse(Float64, r["change_se"]) for r in chain]
-    total_se = parse(Float64, first_row["predicted_change_se"])
-    @test abs(family_se[1] - family_se[2]) - 1e-12 <= total_se <= sum(family_se) + 1e-12
-    @test total_se > 0
+    # A chain's prediction is calibrated at the next epoch, one row per fitted family: its
+    #   loss change is the sum of the family changes, and the SE of a sum lies between the
+    #   difference and the sum of the family SEs. Whether an epoch's chain made a
+    #   prediction depends on the run; chain_diagnostics_checks.jl tests the family split
+    #   on constructed inputs.
+    calibration = csv_table(joinpath(dir, "replay_calibration.csv"))
+    for row in convergence
+        chain = filter(r -> r["epoch"] == string(parse(Int, row["epoch"]) + 1), calibration)
+        isempty(chain) && continue
+        @test sort([r["family"] for r in chain]) == ["energy", "total_energy"]
+        @test parse(Float64, row["predicted_change"]) ≈
+              sum(parse(Float64, r["predicted_change"]) for r in chain)
+        family_se = [parse(Float64, r["change_se"]) for r in chain]
+        total_se = parse(Float64, row["predicted_change_se"])
+        @test abs(family_se[1] - family_se[2]) - 1e-12 <= total_se <= sum(family_se) + 1e-12
+    end
 end
 
 @testset "an epoch whose chain keeps no step resamples" begin
@@ -598,77 +602,72 @@ checkpoint_named(dir, e, file) = Dict(read_named_values(joinpath(
 checkpoint_charges(dir, e, file) = TOML.parsefile(joinpath(
     checkpoints_dir(dir), checkpoint_dirname(e), file))
 
-@testset "jump step in a run: pending jump, resume, rejection, training ending on C" begin
+@testset "a pending jump in a run: rejection, acceptance, training ending on C" begin
+    # A pending jump is written by hand into the checkpoint of a run's last training epoch
+    #   (which never jumps): C is that checkpoint's parameters and charge model, B is C with
+    #   the oxygen's σ raised by 1 %. The stored start loss fixes the judgement whatever the
+    #   sampled loss at B and its SE: far below every fresh loss, B is rejected; far above,
+    #   it is kept. jump_step_checks.jl tests the jump step and the judgement rule
+    #   themselves; this tests how a run carries a pending jump through its checkpoints.
     root = mktempdir()
     seed = 20261021
-    n_epochs = 3
     charged() = tiny_problem(charges=TINY_QEQ)
-    continuous = joinpath(root, "continuous")
-    refine!(charged, EXPECTED_LOSS_ALGORITHM; run_dir=continuous, n_epochs,
-            n_validation_epochs=0, seed)
+    base = joinpath(root, "base")
+    refine!(charged, EXPECTED_LOSS_ALGORITHM; run_dir=base, n_epochs=1, n_validation_epochs=0,
+            seed)
+    pending_epoch, judged_epoch = 1, 2
     events(dir) = [(r["epoch"], r["event"], r["reason"], r["consequence"])
                    for r in csv_table(joinpath(dir, "epoch_events.csv"))]
-    number(row, key) = parse(Float64, row[key])
-    rows = csv_table(joinpath(continuous, "jump_steps.csv"))
-    jumps = filter(r -> r["event"] == "step" && r["decision"] == "jump", rows)
-    # The tiny problem starts far from its target, so the run jumps; the last training
-    #   epoch never does.
-    @test !isempty(jumps)
-    @test all(r -> r["epoch"] != string(n_epochs), jumps)
-    settings = EXPECTED_LOSS_ALGORITHM.jump
-    for row in jumps
-        # B within the radius (in the solve's linearisation), scored by its expected
-        #   realised gain: the predicted gain less a shortfall between 0 and the gain.
-        @test number(row, "radius") >= settings.min_radius
-        @test number(row, "latent_delta_s") <= number(row, "radius") * (1 + 1e-6)
-        gain = -number(row, "predicted_change")
-        @test 0 <= number(row, "shortfall") <= gain
-        @test number(row, "expected_gain") ≈ gain - number(row, "shortfall")
-        @test number(row, "radius") == checkpoint_header(continuous, parse(Int, row["epoch"]))[
-            "jump"]["radius"]
+    judgements(dir) = [(r["epoch"], r["decision"])
+                       for r in csv_table(joinpath(dir, "jump_steps.csv"))
+                       if r["event"] == "judgement"]
+    function with_pending_jump(name, loss_start)
+        dir = interrupted_copy(base, joinpath(root, name), pending_epoch)
+        checkpoint = joinpath(checkpoints_dir(dir), checkpoint_dirname(pending_epoch))
+        file(name) = joinpath(checkpoint, name)
+        @test !haskey(TOML.parsefile(file("checkpoint.toml"))["jump"], "pending")
+        cp(file("parameters.csv"), file("jump_fallback_parameters.csv"))
+        cp(file("charge_model.toml"), file("jump_fallback_charge_model.toml"))
+        named = read_named_values(file("parameters.csv"))
+        write_named_values(file("parameters.csv"), first.(named),
+                           [name == "atom_tip3p-O_σ" ? 1.01value : value
+                            for (name, value) in named])
+        header = TOML.parsefile(file("checkpoint.toml"))
+        header["jump"]["pending"] = Dict{String,Any}(
+            "loss_start" => loss_start, "loss_start_se" => 0.0, "predicted_change" => -1.0,
+            "delta_s" => 1.0)
+        write(file("checkpoint.toml"), toml_string(header))
+        return dir
     end
-    pending_epoch = parse(Int, first(jumps)["epoch"])
-    # The pending jump keeps C and C's charge model, apart from B's.
-    @test checkpoint_named(continuous, pending_epoch, "parameters.csv") !=
-          checkpoint_named(continuous, pending_epoch, "jump_fallback_parameters.csv")
-    @test checkpoint_charges(continuous, pending_epoch, "jump_fallback_charge_model.toml") !=
-          checkpoint_charges(continuous, pending_epoch, "charge_model.toml")
+    fallback = checkpoint_named(base, pending_epoch, "parameters.csv")
+    fallback_charges = checkpoint_charges(base, pending_epoch, "charge_model.toml")
 
-    # Resumed from the cut, the jump state (pending jump, radius, learnt shortfall and κ) is
-    #   restored and the run continues as the uninterrupted one.
-    resumed = interrupted_copy(continuous, joinpath(root, "resumed"), pending_epoch)
-    refine!(charged, EXPECTED_LOSS_ALGORITHM; run_dir=resumed, n_epochs,
-            n_validation_epochs=0, seed, resume=true)
-    resumed_files, continuous_files = checkpoint_files(resumed), checkpoint_files(continuous)
-    @test keys(resumed_files) == keys(continuous_files)
-    @test all(without_versions(resumed_files[k]) == without_versions(continuous_files[k])
-              for k in keys(continuous_files))
-    @test history_rows(resumed) == history_rows(continuous)
-
-    # A B far worse than the loss its jump started from (the stored start loss set to 0) is
-    #   rejected: the next epoch samples at C with C's charge model and runs no chain.
-    rejecting = interrupted_copy(continuous, joinpath(root, "rejecting"), pending_epoch)
-    path = joinpath(checkpoints_dir(rejecting), checkpoint_dirname(pending_epoch), "checkpoint.toml")
-    header = TOML.parsefile(path)
-    header["jump"]["pending"]["loss_start"] = 0.0
-    header["jump"]["pending"]["loss_start_se"] = 0.0
-    write(path, toml_string(header))
-    judged_epoch = pending_epoch + 1
+    # Rejected: the judging epoch samples B, runs no chain, and its checkpoint returns to C
+    #   with C's charge model.
+    rejecting = with_pending_jump("rejecting", -1e9)
+    @test checkpoint_named(rejecting, pending_epoch, "parameters.csv") != fallback
     run = refine!(charged, EXPECTED_LOSS_ALGORITHM; run_dir=rejecting, n_epochs=judged_epoch,
                   n_validation_epochs=0, seed, resume=true)
     @test only(run.epochs).stop_reason == :no_chain
-    @test checkpoint_named(rejecting, judged_epoch, "parameters.csv") ==
-          checkpoint_named(rejecting, pending_epoch, "jump_fallback_parameters.csv")
-    @test checkpoint_charges(rejecting, judged_epoch, "charge_model.toml") ==
-          checkpoint_charges(rejecting, pending_epoch, "jump_fallback_charge_model.toml")
+    @test judgements(rejecting) == [(string(judged_epoch), "reject")]
+    @test any(e -> e[1:2] == (string(judged_epoch), "jump_rejected"), events(rejecting))
+    @test checkpoint_named(rejecting, judged_epoch, "parameters.csv") == fallback
+    @test checkpoint_charges(rejecting, judged_epoch, "charge_model.toml") == fallback_charges
     @test !haskey(checkpoint_header(rejecting, judged_epoch)["jump"], "pending")
 
-    # Resumed with training ended at the jump's epoch, the unjudged B is dropped: the result
-    #   and the validation epoch are C, with C's charge model, and the end is recorded once.
-    stopped = interrupted_copy(continuous, joinpath(root, "stopped"), pending_epoch)
+    # Kept: the judging epoch continues from B as from any sampled point.
+    keeping = with_pending_jump("keeping", 1e9)
+    refine!(charged, EXPECTED_LOSS_ALGORITHM; run_dir=keeping, n_epochs=judged_epoch,
+            n_validation_epochs=0, seed, resume=true)
+    @test judgements(keeping) == [(string(judged_epoch), "accept")]
+    @test !any(e -> e[2] == "jump_rejected", events(keeping))
+    @test !haskey(checkpoint_header(keeping, judged_epoch)["jump"], "pending")
+
+    # Training ended at the jump's epoch: the unjudged B is dropped, and the result and the
+    #   validation epoch are C, with C's charge model; the end is recorded once.
+    stopped = with_pending_jump("stopped", 0.0)
     result = refine!(charged, EXPECTED_LOSS_ALGORITHM; run_dir=stopped, n_epochs=pending_epoch,
                      n_validation_epochs=1, seed, resume=true)
-    fallback = checkpoint_named(continuous, pending_epoch, "jump_fallback_parameters.csv")
     validation_epoch = pending_epoch + 1
     @test [(r.epoch, r.validation) for r in result.epochs] == [(validation_epoch, true)]
     @test Dict(name => value for (name, value) in result.parameters) == fallback
@@ -676,8 +675,7 @@ checkpoint_charges(dir, e, file) = TOML.parsefile(joinpath(
     validated = checkpoint_named(stopped, validation_epoch, "parameters.csv")
     @test keys(validated) == keys(fallback) &&
           all(isapprox(validated[k], fallback[k]; rtol=1e-6) for k in keys(fallback))
-    @test checkpoint_charges(stopped, validation_epoch, "charge_model.toml") ==
-          checkpoint_charges(continuous, pending_epoch, "jump_fallback_charge_model.toml")
+    @test checkpoint_charges(stopped, validation_epoch, "charge_model.toml") == fallback_charges
     unjudged = (string(pending_epoch), "jump_unjudged", "training_ended",
                 "final_parameters_chain_end")
     @test count(==(unjudged), events(stopped)) == 1

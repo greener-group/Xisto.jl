@@ -10,6 +10,7 @@
 import Enzyme
 
 export FFParameterSet
+public depends_on_parameters, depends_on_coordinates, parameter_atoms
 
 """Host (CPU) copy of `x`, which may live on a device."""
 from_device(x) = Molly.from_device(x)

@@ -1,7 +1,8 @@
 using Molly
 using Unitful
 
-export FreeEnergyTarget, free_energy_gradient
+export FreeEnergyTarget
+public free_energy_gradient
 
 # Free-energy targets through Molly's `ThermodynamicCycle`. Xisto evaluates a cycle at θ by replacing each leg
 #   whose source is an ensemble of the problem with that ensemble's replay estimate

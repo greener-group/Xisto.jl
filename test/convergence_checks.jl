@@ -1,6 +1,7 @@
 using Test
 
 using Xisto
+using Xisto: EpochRecord
 using Xisto: OptimisationHistorySettings, checkpoint_dirname,
     checkpoints_dir, commit_checkpoint!, convergence_assessment, optimisation_history_writer,
     supervise_run!, toml_string, training_converged, write_named_values

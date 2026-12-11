@@ -14,8 +14,8 @@ using Xisto: ChargeSetup, MultiLegParameterMap,
 const DATA_DIR = joinpath(dirname(pathof(Molly)), "..", "data")
 const FF_DIR = joinpath(DATA_DIR, "force_fields")
 const FF = MolecularForceField(
-    joinpath(FF_DIR, "ethanol_garnet.xml");
-    custom_residue_templates=joinpath(FF_DIR, "ethanol_garnet_residues.xml"),
+    joinpath(FF_DIR, "testing", "ethanol_garnet.xml");
+    custom_residue_templates=joinpath(FF_DIR, "testing", "ethanol_garnet_residues.xml"),
     float_type=Float64)
 const INTEGRATOR = Langevin(dt=0.001u"ps", temperature=300.0u"K", friction=1.0u"ps^-1")
 

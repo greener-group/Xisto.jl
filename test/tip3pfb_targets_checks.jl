@@ -2,6 +2,7 @@ using Random
 using Test
 
 using Xisto
+using Xisto: AbstractTarget
 using Xisto: evaluation_state, observable_frame_values, optimisation_targets, target_set_values
 
 include("refine_problem.jl")

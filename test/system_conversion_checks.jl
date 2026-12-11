@@ -9,8 +9,8 @@ const DATA_DIR = joinpath(dirname(pathof(Molly)), "..", "data")
 const FF_DIR = joinpath(DATA_DIR, "force_fields")
 
 ethanol_ff(T) = MolecularForceField(
-    joinpath(FF_DIR, "ethanol_garnet.xml");
-    custom_residue_templates=joinpath(FF_DIR, "ethanol_garnet_residues.xml"),
+    joinpath(FF_DIR, "testing", "ethanol_garnet.xml");
+    custom_residue_templates=joinpath(FF_DIR, "testing", "ethanol_garnet_residues.xml"),
     units=true, float_type=T)
 
 # Unitful systems built as the examples and the ethanol fixture build them: solvated ethanol (DEXP) with reaction

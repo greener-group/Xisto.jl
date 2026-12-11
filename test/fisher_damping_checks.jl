@@ -2,6 +2,7 @@ using Test
 using LinearAlgebra
 
 using Xisto
+using Xisto: AbstractTarget
 using Xisto: OptimisationTargets, OptimiserSettings, TargetSet, effective_target_weights,
     fisher_factorization, monitoring_family_losses, optimiser_direction, target_subset
 

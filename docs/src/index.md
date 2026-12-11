@@ -37,19 +37,19 @@ every prediction is tested by a fresh simulation.
 
 Xisto requires Julia 1.13.4 or later.
 
-Until Molly.jl 1.0 is released, Xisto needs the master branch of Molly. In a new environment:
+Xisto is not yet in the General registry, so add it by its URL. A fit script also uses Molly and
+Unitful directly, so add them to the same environment:
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/JuliaMolSim/Molly.jl", rev="master")
-Pkg.add(url="https://github.com/<owner>/Xisto.jl")
-Pkg.add("Unitful")
+Pkg.add(url="https://github.com/greener-group/Xisto.jl")
+Pkg.add(["Molly", "Unitful"])
 ```
 
 To run the examples and the tests, clone the repository and instantiate its environment instead:
 
 ```sh
-git clone https://github.com/<owner>/Xisto.jl
+git clone https://github.com/greener-group/Xisto.jl
 cd Xisto.jl
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
 ```
@@ -61,6 +61,8 @@ keyword of [`refine!`](@ref); the example scripts do this automatically when
 
 ## Where to start
 
+If you are new to Xisto, read the first three pages in order; the others are for reference.
+
 - [Getting started](tutorial.md) runs a complete, small fit in a few minutes on a CPU.
 - [How a fit works](concepts.md) explains the method and the settings that control each part.
 - [Defining a fit](guide.md) shows how to build ensembles, targets, parameters and the algorithm
@@ -70,7 +72,7 @@ keyword of [`refine!`](@ref); the example scripts do this automatically when
 - [Examples](examples.md) describes the two fits shipped with the package: water fitted to
   experimental properties over a temperature ladder (including the protocol of TIP3P-FB), and
   the joint fit of β-cyclodextrin, cyclopentanol and water to a binding free energy.
-- The [API reference](api.md) documents every exported name.
+- The [API reference](api.md) documents every public name.
 
 ## Citing
 

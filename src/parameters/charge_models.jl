@@ -1,6 +1,8 @@
 using LinearAlgebra
 
-export ChargeModel, FixedCharges, QEqCharges
+export FixedCharges, QEqCharges
+public ChargeModel, ChargeSetup, ChargeConstraint, charge_model_init, charge_model_eval,
+       charge_model_save, charge_history_rows
 
 """
     abstract type ChargeModel end

@@ -792,7 +792,7 @@ function water_targets(ensemble, box; families=SETTINGS.families, rigid_water=tr
     rdf_observable in (:binned, :smoothed) || throw(ArgumentError(
         "rdf_observable must be :binned or :smoothed, got $(repr(rdf_observable))"))
     n_waters = water_molecule_count(box; rigid_water)
-    targets = AbstractTarget[]
+    targets = Xisto.AbstractTarget[]
     for family in families
         if family == :density
             rows = EXPERIMENTAL_DENSITIES
@@ -939,7 +939,7 @@ function tip3pfb_targets(family, ladder, legs, box; rigid_water=true, label_pref
     label(r, quantity, unit) = "$(label_prefix)_fb_$(quantity)_$(r.label)" *
                                (isempty(unit) ? "" : "_$(unit)")
     name = Symbol(family_prefix, family)
-    targets = AbstractTarget[]
+    targets = Xisto.AbstractTarget[]
     if family == :fb_density
         for r in TIP3PFB_REFERENCE
             ensemble, state = place(r)

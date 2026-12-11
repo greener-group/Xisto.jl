@@ -475,7 +475,7 @@ The targets; every family has weight 1. The water tolerances are the water examp
 (dielectric 15 %, RDF 0.04 in g(r) units).
 """
 function binding_targets(e)
-    targets = AbstractTarget[]
+    targets = Xisto.AbstractTarget[]
     push!(targets, FreeEnergyTarget(
         ThermodynamicCycle(leg(e.solvent; name=:solvent),
                            leg(e.complex; coefficient=-1, name=:complex);
@@ -555,7 +555,7 @@ references are nominal, as there are no measurements: Taproom's round host (cv 0
 """
 function binding_monitored(e)
     sys = Xisto.template_states(e.complex)[1].system
-    return AbstractTarget[AverageTarget(e.complex, HostShape(sys); states=1,
+    return Xisto.AbstractTarget[AverageTarget(e.complex, HostShape(sys); states=1,
         reference=[0.0, 0.5], scale=[0.05, 0.5], family=:host_shape,
         labels=["bcd_o4_cv_bound", "cpe_primary_rim_population_bound"])]
 end

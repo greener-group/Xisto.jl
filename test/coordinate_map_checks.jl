@@ -219,8 +219,8 @@ end
 
 @testset "SETTLE with $(nameof(typeof(inner))): the geometry of $(nameof(typeof(inner))) alone (ethanol in water)" for inner in (SetupLINCS(), SetupSHAKE_RATTLE())
     data_dir = joinpath(dirname(pathof(Molly)), "..", "data")
-    ff = MolecularForceField(joinpath(data_dir, "force_fields", "ethanol_garnet.xml");
-        custom_residue_templates=joinpath(data_dir, "force_fields",
+    ff = MolecularForceField(joinpath(data_dir, "force_fields", "testing", "ethanol_garnet.xml");
+        custom_residue_templates=joinpath(data_dir, "force_fields", "testing",
                                           "ethanol_garnet_residues.xml"),
         units=true, float_type=FT)
     build(constraint_algorithm) = System(joinpath(data_dir, "ethanol_solv.pdb"), ff;

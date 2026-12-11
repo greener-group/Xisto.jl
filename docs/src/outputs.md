@@ -3,9 +3,9 @@
 [`refine!`](@ref) writes everything about a fit into its `run_dir`: the settings, a
 checkpoint per epoch and a set of history tables. Everything is plain TOML and CSV, written
 with the standard library, so a run can be inspected with any tool and read back without
-Xisto. This page lists every file, what its rows and key columns mean, and how to monitor,
-read, stop and resume a fit. The method behind the columns is described in
-[How a fit works](concepts.md).
+Xisto. This page first shows how to monitor a fit, read its result, and stop and resume it,
+then lists every file and what its rows and key columns mean, for reference. The method behind
+the columns is described in [How a fit works](concepts.md).
 
 ## Layout
 
@@ -46,6 +46,86 @@ A fresh run needs `run_dir` to be absent or empty. A history file appears when i
 row is written, so some are missing until the event they record has happened (for example
 `jump_steps.csv` before the first jump step, `equilibration.csv` without an
 [`EquilibrationPolicy`](@ref)).
+
+## Monitoring a fit
+
+`refine!` logs its progress to the terminal: each adaptive readiness check and production
+evaluation, each line-search trial with its loss, KL and ESS, the end of each chain, the
+jump step, and the convergence decision. Redirect the output to a file for long runs. The
+files, which are updated as the run goes, give the same information in more detail:
+
+- `fresh_losses.csv` (and `fresh_family_losses.csv`): is the fresh loss falling, by more
+  than its standard error? This is the measure of progress; the replayed losses in the
+  optimiser files are biased towards improvement.
+- `convergence.csv`: which stalling tests fire, and how many epochs in a row.
+- `validity_diagnostics.csv`: whether the adaptive stages reach readiness at the first
+  attempt and whether production needs extensions; repeated extensions or failed ESS or
+  split checks mean the stages are too short for the current parameters.
+- `optimizer_events.csv` (`chain_finished` rows): how many steps each chain kept and why it
+  stopped.
+- `jump_steps.csv`: how far each jump went, and whether the next epoch accepted it.
+- `replay_calibration.csv` and `epoch_events.csv`: warnings and unusual events.
+- `target_values.csv`: the individual targets against their references.
+
+This snippet prints the fresh losses with only the standard library:
+
+```julia
+using DelimitedFiles
+
+run_dir = "path/to/run_dir"
+cells, header = readdlm(joinpath(run_dir, "fresh_losses.csv"), ','; header=true)
+column(name) = cells[:, findfirst(==(name), vec(header))]
+for (k, from, L, σ, status) in zip(column("epoch"), column("evaluated_checkpoint_epoch"),
+                                   column("loss"), column("standard_error"),
+                                   column("status"))
+    println("epoch ", k, " (parameters of checkpoint ", from, "): ",
+            L, " ± ", σ, " [", status, "]")
+end
+```
+
+Any CSV reader works as well; in `jump_steps.csv`, split the per-family cells on `;` and
+`=`.
+
+## Reading the result
+
+[`refine!`](@ref) returns a [`Xisto.RefinementResult`](@ref): `run_dir`, the
+[`Xisto.EpochRecord`](@ref)s of the epochs this call ran, `parameters` (the result, an
+[`FFParameterSet`](@ref) with every parameter of every leg), and the diagnostic
+`best_epoch`, `best_parameters` and `best_loss`. The same result is on disk:
+`checkpoints/final.toml` names the checkpoint and file that hold it.
+
+```julia
+using DelimitedFiles, TOML
+
+final = TOML.parsefile(joinpath(run_dir, "checkpoints", "final.toml"))
+table = readdlm(joinpath(run_dir, "checkpoints", final["path"], final["parameters"]), ',';
+                header=true)[1]
+parameters = Dict(String(row[1]) => Float64(row[2]) for row in eachrow(table))
+```
+
+The numbers to report for a fit are those of its validation epochs, the last epochs in
+`fresh_losses.csv` and `target_values.csv`, whose `evaluated_checkpoint_epoch` is the last
+training epoch. Their parameters are the result's, sampled afresh (and possibly with longer
+stages, through the `validation` keyword of `refine!`).
+
+## Stopping and resuming a run
+
+**Resuming.** Call `refine!` again with the same `build_problem`, `run_dir` and `seed`, and
+`resume=true`. What is checked, what may change and whether training goes on are described in
+[Resuming a run](concepts.md#Resuming-a-run). In the files: the partial history rows and
+temporary files (`epoch-NNN.tmp-<pid>`) of an epoch interrupted before its commit are removed
+before it runs again; changed settings are appended to `metadata.toml` (`[[changes]]`) and apply
+from the next epoch; and `final.toml` is removed when a resumed run trains further.
+
+**Stopping.** There is no stop command: stop the process. Everything up to the latest
+committed checkpoint is kept, and only the epoch in progress is lost. To end training
+early but still run the validation epochs, resume with `n_epochs` at or below the last
+completed training epoch (the examples' `--stop-training` passes `n_epochs = 0`); the
+reduced `n_epochs` is recorded in `metadata.toml`.
+
+**Starting from a previous result.** A new run can start from another run's parameters
+with the `initial_parameters` keyword of `refine!` (in a new, empty `run_dir`); the
+regularisation still refers to the force field's values.
 
 ## Conventions
 
@@ -396,83 +476,3 @@ Present while a `refine!` call works on the directory; it holds the process ID a
 name of that call. A second call on the same directory is refused. A lock left by a process
 that no longer exists on the same host is removed automatically; one written on another
 host must be removed by hand, once that process is known to have stopped.
-
-## Monitoring a fit
-
-`refine!` logs its progress to the terminal: each adaptive readiness check and production
-evaluation, each line-search trial with its loss, KL and ESS, the end of each chain, the
-jump step, and the convergence decision. Redirect the output to a file for long runs. The
-files, which are updated as the run goes, give the same information in more detail:
-
-- `fresh_losses.csv` (and `fresh_family_losses.csv`): is the fresh loss falling, by more
-  than its standard error? This is the measure of progress; the replayed losses in the
-  optimiser files are biased towards improvement.
-- `convergence.csv`: which stalling tests fire, and how many epochs in a row.
-- `validity_diagnostics.csv`: whether the adaptive stages reach readiness at the first
-  attempt and whether production needs extensions; repeated extensions or failed ESS or
-  split checks mean the stages are too short for the current parameters.
-- `optimizer_events.csv` (`chain_finished` rows): how many steps each chain kept and why it
-  stopped.
-- `jump_steps.csv`: how far each jump went, and whether the next epoch accepted it.
-- `replay_calibration.csv` and `epoch_events.csv`: warnings and unusual events.
-- `target_values.csv`: the individual targets against their references.
-
-This snippet prints the fresh losses with only the standard library:
-
-```julia
-using DelimitedFiles
-
-run_dir = "path/to/run_dir"
-cells, header = readdlm(joinpath(run_dir, "fresh_losses.csv"), ','; header=true)
-column(name) = cells[:, findfirst(==(name), vec(header))]
-for (k, from, L, σ, status) in zip(column("epoch"), column("evaluated_checkpoint_epoch"),
-                                   column("loss"), column("standard_error"),
-                                   column("status"))
-    println("epoch ", k, " (parameters of checkpoint ", from, "): ",
-            L, " ± ", σ, " [", status, "]")
-end
-```
-
-Any CSV reader works as well; in `jump_steps.csv`, split the per-family cells on `;` and
-`=`.
-
-## Reading the result
-
-[`refine!`](@ref) returns a [`RefinementResult`](@ref): `run_dir`, the
-[`EpochRecord`](@ref)s of the epochs this call ran, `parameters` (the result, an
-[`FFParameterSet`](@ref) with every parameter of every leg), and the diagnostic
-`best_epoch`, `best_parameters` and `best_loss`. The same result is on disk:
-`checkpoints/final.toml` names the checkpoint and file that hold it.
-
-```julia
-using DelimitedFiles, TOML
-
-final = TOML.parsefile(joinpath(run_dir, "checkpoints", "final.toml"))
-table = readdlm(joinpath(run_dir, "checkpoints", final["path"], final["parameters"]), ',';
-                header=true)[1]
-parameters = Dict(String(row[1]) => Float64(row[2]) for row in eachrow(table))
-```
-
-The numbers to report for a fit are those of its validation epochs, the last epochs in
-`fresh_losses.csv` and `target_values.csv`, whose `evaluated_checkpoint_epoch` is the last
-training epoch. Their parameters are the result's, sampled afresh (and possibly with longer
-stages, through the `validation` keyword of `refine!`).
-
-## Stopping and resuming a run
-
-**Resuming.** Call `refine!` again with the same `build_problem`, `run_dir` and `seed`, and
-`resume=true`. What is checked, what may change and whether training goes on are described in
-[Resuming a run](concepts.md#Resuming-a-run). In the files: the partial history rows and
-temporary files (`epoch-NNN.tmp-<pid>`) of an epoch interrupted before its commit are removed
-before it runs again; changed settings are appended to `metadata.toml` (`[[changes]]`) and apply
-from the next epoch; and `final.toml` is removed when a resumed run trains further.
-
-**Stopping.** There is no stop command: stop the process. Everything up to the latest
-committed checkpoint is kept, and only the epoch in progress is lost. To end training
-early but still run the validation epochs, resume with `n_epochs` at or below the last
-completed training epoch (the examples' `--stop-training` passes `n_epochs = 0`); the
-reduced `n_epochs` is recorded in `metadata.toml`.
-
-**Starting from a previous result.** A new run can start from another run's parameters
-with the `initial_parameters` keyword of `refine!` (in a new, empty `run_dir`); the
-regularisation still refers to the force field's values.

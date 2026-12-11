@@ -105,14 +105,18 @@ Each leg is a [`TSSEnsemble`](@ref) with two [`TSSStage`](@ref)s, `adaptive` and
   production visit the states less evenly, which the effective sample sizes detect.
 
 The defaults of [`TSSStage`](@ref) are `n_replicas=1`, `frame_interval=nothing`,
-`max_extensions=0` and `extension=duration`. The last two matter: with the default
-`max_extensions=0` a stage is never repeated or extended. An adaptive stage that is not ready
-after its one attempt raises an error for a fitted leg (the run stops and can be resumed) and
-makes a leg that only monitored targets read sit out the epoch; an invalid production archive
-cannot be extended, so the decision is `stop_rejected` (below): no chain is run and training ends
-after that epoch. A leg that misses a TSS window is an error as well, and no precision
-extension is ever made (it needs at least two extensions). Real fits set `max_extensions`
-on both stages.
+`max_extensions=0` and `extension=duration`. With `max_extensions=0` a stage is never repeated
+or extended, which has these consequences:
+
+- an adaptive stage that is not ready after its single attempt stops the run with an error
+  (the run can be resumed); a leg that only monitored targets read sits out the epoch instead;
+- an invalid production archive cannot be extended, so the epoch ends with `stop_rejected`
+  (below): no chain runs and training ends;
+- a fitted leg whose production misses a TSS window is an error;
+- no extension for target precision is ever made, because one needs at least two extensions
+  left.
+
+Real fits therefore set `max_extensions` on both stages.
 
 ### Readiness of the adaptive stage
 
@@ -288,9 +292,9 @@ a `weight` and a `family`.
 - [`FreeEnergyTarget`](@ref): a free energy composed by Molly's `ThermodynamicCycle` from
   free-energy differences between states of the legs (hydration, solvation, binding);
   its gradient is the corresponding combination of ``\langle \nabla_\theta u \rangle``
-  differences ([`free_energy_gradient`](@ref)).
+  differences ([`Xisto.free_energy_gradient`](@ref)).
 
-Custom targets subtype [`AbstractTarget`](@ref).
+Custom targets subtype [`Xisto.AbstractTarget`](@ref).
 
 ### The loss
 
@@ -308,7 +312,7 @@ with ``v_i`` the entry's `weight`, ``\Omega_f`` the `family_weights` entry of it
 default) or [`HuberLoss`](@ref). The normalisation within each family means that a property
 tabulated at many points (an RDF) does not outweigh one with a single entry (a hydration
 free energy): the family weight alone sets each property's share of the loss. Custom losses
-subtype [`AbstractLoss`](@ref).
+subtype [`Xisto.AbstractLoss`](@ref).
 
 The `scale` is a tolerance chosen by the user, not a statistical error. It sets how much a
 deviation of one unit matters, and also the units in which `max_target_standard_error` and
@@ -342,7 +346,7 @@ declare them is in the [guide](guide.md#Monitored-targets).
   interval ``(1 \pm r)\theta``, re-centred on the current value every epoch) or absolute
   (`(lower, upper)`, fixed for the run). The optimiser works in unbounded *latent*
   coordinates mapped to the interval by a sigmoid; `optimizer_parameters.csv` records both.
-- `charges` is a [`ChargeModel`](@ref): [`FixedCharges`](@ref) (the default; charges are
+- `charges` is a [`Xisto.ChargeModel`](@ref): [`FixedCharges`](@ref) (the default; charges are
   not trained) or [`QEqCharges`](@ref), which trains per-type electronegativity and
   hardness coefficients of a charge-equilibration model that conserves each molecule's net
   charge. Charges are never trained directly.
@@ -437,7 +441,7 @@ split, the chain's prediction of the loss change, used by the convergence rule a
 replay calibration, is the test frames' prediction.
 
 The reason a chain stopped is the `stop_reason` of its `chain_finished` row in
-`optimizer_events.csv` (and of [`EpochRecord`](@ref)):
+`optimizer_events.csv` (and of [`Xisto.EpochRecord`](@ref)):
 
 | `stop_reason` | Meaning |
 |:--|:--|
@@ -472,11 +476,8 @@ part of every [`ReplayTrustRegion`](@ref) (its `jump` field) and cannot be switc
 
 ### The default rule: `rule = :expected_loss`
 
-The default `jump` of [`ReplayTrustRegion`](@ref) is `JumpStep(rule=:expected_loss)`.
-(A `JumpStep` constructed on its own has another default `rule`: see
-[`ReplayTrustRegion`](@ref) in the [guide](guide.md#ReplayTrustRegion).)
-
-With `:expected_loss`, B minimises the expected loss of a linear model of every fitted
+`rule = :expected_loss` is the default, both of [`JumpStep`](@ref) and of the `jump` of
+[`ReplayTrustRegion`](@ref). With it, B minimises the expected loss of a linear model of every fitted
 target around A, including the noise of its gradient:
 
 ```math
@@ -605,7 +606,7 @@ stage settings and its split-check tolerances, which `refine!` checks when the r
 
 ### The result
 
-The result of a fit ([`RefinementResult`](@ref)`.parameters`, `checkpoints/final.toml`) is
+The result of a fit ([`Xisto.RefinementResult`](@ref)`.parameters`, `checkpoints/final.toml`) is
 the parameters of the **last training epoch**, or its chain end C if that epoch jumped to a
 B that no epoch judged. The checkpoint with the lowest fresh loss (`best.toml`,
 `best_parameters`) is kept as a diagnostic only: the minimum of several noisy losses is

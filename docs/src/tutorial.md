@@ -18,24 +18,25 @@ Julia 1.13.4 or later, and an environment in which `using Xisto`, `using Molly` 
 Clone it and instantiate it once:
 
 ```sh
-git clone https://github.com/<owner>/Xisto.jl
+git clone https://github.com/greener-group/Xisto.jl
 cd Xisto.jl
 julia +1.13.4 --project=. -e 'using Pkg; Pkg.instantiate()'
 ```
 
 To use Xisto from an environment of your own instead, follow [Installation](index.md#Installation),
-which explains how to add Molly (from its master branch), Xisto and Unitful. The code of the
-whole page is one script. Save the blocks below in order as `tutorial.jl` and run it from a
-directory where it can create `tutorial_run/`, with the environment of the repository:
+which explains how to add Molly, Xisto and Unitful. The code of the whole page is one script. Save
+the blocks below in order as `tutorial.jl` and run it from a directory where it can create
+`tutorial_run/`, with the environment of the repository:
 
 ```sh
 julia +1.13.4 --project=/path/to/Xisto.jl --threads=4 tutorial.jl
 ```
 
-It takes about three minutes (2 min 50 s in the run that wrote this page) on four CPU threads and needs no GPU: Xisto simulates on the arrays
-the systems are built on, and these are built on `Array`. To run a fit on a GPU, build the systems
-with `array_type=CuArray`, or place the legs with the `leg_devices` keyword of
-[`refine!`](@ref); see [CPU, CUDA and concurrent legs](guide.md#CPU,-CUDA-and-concurrent-legs).
+It takes about three and a half minutes (3 min 23 s in the run that wrote this page) on four CPU
+threads and needs no GPU: Xisto simulates on the arrays the systems are built on, and these are
+built on `Array`. To run a fit on a GPU, build the systems with `array_type=CuArray`, or place the
+legs with the `leg_devices` keyword of [`refine!`](@ref); see [CPU, CUDA and concurrent
+legs](guide.md#CPU,-CUDA-and-concurrent-legs).
 
 ## What a fit is made of
 
@@ -43,7 +44,7 @@ A fit is a [`RefinementProblem`](@ref), which holds
 
 - one or more named ensembles ([`TSSEnsemble`](@ref)): sets of Molly `ThermoState`s that are
   sampled together with Times Square Sampling (TSS);
-- targets ([`AbstractTarget`](@ref)): observables of those ensembles, each with an experimental
+- targets ([`Xisto.AbstractTarget`](@ref)): observables of those ensembles, each with an experimental
   reference and a tolerance;
 - the parameters to train ([`FitParameters`](@ref)).
 
@@ -64,7 +65,7 @@ using Xisto
 # 1. The system: three TIP3P waters from Molly's data directory.
 data_dir = joinpath(dirname(pathof(Molly)), "..", "data")
 forcefield = MolecularForceField(
-    joinpath(data_dir, "force_fields", "tip3p_standard.xml"); units=true, float_type=Float32)
+    joinpath(data_dir, "force_fields", "tip3p.xml"); units=true, float_type=Float32)
 
 function water_system()
     return System(joinpath(data_dir, "water_3mol_cubic.pdb"), forcefield;
@@ -76,9 +77,9 @@ end
 ```
 
 `water_system` builds a fresh Molly `System` on every call, because every state needs its own. It
-uses a reaction-field electrostatics and a distance neighbour finder, as the repository's own test
-problem does. The long-range dispersion correction that the force-field file asks for is switched
-off to keep the problem small, and `strictness=:nowarn` silences Molly's report of that override.
+uses reaction-field electrostatics and a distance neighbour finder, which suit a box this small. The
+long-range dispersion correction that the force-field file asks for is switched off to keep the
+problem small, and `strictness=:nowarn` silences Molly's report of that override.
 
 ## 2. The states
 
@@ -128,7 +129,8 @@ stages, both given in physical time as a [`TSSStage`](@ref):
 
 `history_forgetting` is a keyword of Molly's TSS that a `TSSEnsemble` requires (it throws an
 `ArgumentError` without it): the readiness check of the adaptive stage needs the history it keeps to
-estimate the uncertainty of the free energies (see [Stages and replicas](guide.md#Stages-and-replicas)).
+estimate the uncertainty of the free energies (see
+[Readiness of the adaptive stage](concepts.md#Readiness-of-the-adaptive-stage)).
 
 `n_md_steps=10` is the number of MD steps of each TSS segment, which runs in one state. A cycle is
 `n_md_steps × self_adjustment_steps` MD steps and `self_adjustment_steps` defaults to 1, so a cycle
@@ -240,8 +242,7 @@ ask for one training epoch and no validation, to look at the result before going
 Xisto logs what it does to the terminal. In this run you will see the adaptive and production
 sampling, the replay chain's proposals and, since the settings are toy ones, warnings such as
 `Replay calibration drift` (and, in some runs, `Near-orthogonal replay chain`). They are reports and
-change nothing.
-[The run directory](outputs.md) explains the messages and files in detail.
+change nothing. [The run directory](outputs.md) explains the messages and files in detail.
 
 ## 8. The result
 
@@ -258,9 +259,9 @@ println(read(joinpath("tutorial_run", "fresh_losses.csv"), String))
 println(read(joinpath("tutorial_run", "target_values.csv"), String))
 ```
 
-`refine!` returns a [`RefinementResult`](@ref):
+`refine!` returns a [`Xisto.RefinementResult`](@ref):
 
-- `epochs` holds one [`EpochRecord`](@ref) for each epoch this call ran (`epoch`, `validation`,
+- `epochs` holds one [`Xisto.EpochRecord`](@ref) for each epoch this call ran (`epoch`, `validation`,
   `fresh_loss` and its standard error `fresh_loss_se`, the number of `accepted_proposals`, and
   whether the evaluation was accepted);
 - `parameters` holds the latest trained parameters, a [`FFParameterSet`](@ref) of every parameter of
@@ -277,18 +278,19 @@ jackknife over `jackknife_blocks` blocks of the archive.
 In the run used to write this page the output was
 
 ```text
-epoch 1: fresh loss 14.982888820044034 ± 0.9829206658716254
-atom_tip3p-O_σ: 0.31507524847984314 -> 0.31302707583143685
-atom_tip3p-O_ϵ: 0.635968029499054 -> 0.666311163069681
+epoch 1: fresh loss 8.15260366653209 ± 1.865387036648576
+atom_tip3p-O_σ: 0.31507524847984314 -> 0.3123889132467339
+atom_tip3p-O_ϵ: 0.635968029499054 -> 0.6677649062735731
 ```
 
-Running the script again gives the same numbers on the same machine; other platforms or Julia versions may differ in the digits.
+Running the script again gives the same numbers on the same machine; other platforms or Julia
+versions may differ in the digits.
 
 Then the files. `fresh_losses.csv` has one row for each epoch:
 
 ```text
 epoch,evaluated_checkpoint_epoch,loss,standard_error,n_blocks,requested_n_blocks,status
-1,0,14.982888820044034,0.9829206658716254,4,4,estimated
+1,0,8.15260366653209,1.865387036648576,4,4,estimated
 ```
 
 `evaluated_checkpoint_epoch` says which parameters were evaluated (0 is the starting ones).
@@ -298,15 +300,16 @@ the scale):
 
 ```text
 epoch,phase,attempt,ensemble,label,family,state,value,reference,scale,unit,standard_error,residual,monitored
-1,checkpoint,0,liquid,density_T290,density,T290,0.0097,0.01,0.0005,kg L^-1,0.00025,-0.64,false
-1,checkpoint,0,liquid,energy_T290,energy,T290,2.34,-8.0,2.0,kJ mol^-1,0.29,5.17,false
+1,checkpoint,0,liquid,density_T290,density,T290,0.0096,0.01,0.0005,kg L^-1,0.000076,-0.71,false
+1,checkpoint,0,liquid,energy_T290,energy,T290,-0.41,-8.0,2.0,kJ mol^-1,0.78,3.80,false
 ```
 
-(Two rows, rounded.) The density is within one scale unit of its reference and the energy about
-five scale units above it, which is where the loss comes from. The run directory also holds `fresh_family_losses.csv`,
-which splits the loss by family, and `checkpoints/`, which holds the parameters of every epoch
-(`epoch-NNN/parameters.csv`) and `latest.toml`, `final.toml` and `best.toml` pointing at the latest,
-the final trained and the best epoch. [The run directory](outputs.md) describes the rest.
+(Two rows, rounded.) The density is within one scale unit of its reference and the energy about four
+scale units above it, which is where the loss comes from. The run directory also holds
+`fresh_family_losses.csv`, which splits the loss by family, and `checkpoints/`, which holds the
+parameters of every epoch (`epoch-NNN/parameters.csv`) and `latest.toml`, `final.toml` and
+`best.toml` pointing at the latest, the final trained and the best epoch. [The run
+directory](outputs.md) describes the rest.
 
 ## 9. Resume
 
@@ -333,13 +336,22 @@ What a resume checks, what it may change and when training goes on are described
 The output of this last call was
 
 ```text
-epoch 2: fresh loss 5.353622537855061 ± 0.07461487858579395
-epoch 3 (validation): fresh loss 2.781080914756033 ± 0.3564365415900934
+epoch 2: fresh loss 2.6055993626480998 ± 0.49734252186059086
+epoch 3 (validation): fresh loss 4.923722970539298 ± 0.804637033755979
 ```
 
-The fresh loss fell from 15.0 to 5.4 and then to 2.8. The step is limited, by the 5 % bounds and by
-the trust region, so a toy fit like this one improves a little at a time and does not reach its
-references.
+Read these against the parameters they evaluate. The starting parameters have a fresh loss of 8.2
+(epoch 1), the parameters from epoch 1 have 2.6 (measured in epoch 2), and the parameters from epoch
+2 have 4.9 (measured in the validation epoch). The first step helped and the second did not. The
+steps were chosen on reweighted estimates from an archive of a few picoseconds, and only the next
+epoch's fresh simulation shows how good a step really was. This is why Xisto judges every step by
+the next fresh loss, and why the validation epochs give the numbers to report.
+
+The result is still the parameters of the last training epoch, epoch 2. `result.best_epoch` and
+`checkpoints/best.toml` point at the lower-loss parameters of epoch 1, but only as a diagnostic:
+choosing the lowest of several noisy losses would select on noise
+([The result](concepts.md#The-result)). A real fit uses longer sampling and more epochs, and stops
+when the [`ConvergenceRule`](@ref) finds no further progress.
 
 ## Next steps
 

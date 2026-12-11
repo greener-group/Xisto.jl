@@ -13,15 +13,15 @@ const FF_DIR = joinpath(DATA_DIR, "force_fields")
 # Float64 systems with different force fields.
 function ethanol_system()
     ff = MolecularForceField(
-        joinpath(FF_DIR, "ethanol_garnet.xml");
-        custom_residue_templates=joinpath(FF_DIR, "ethanol_garnet_residues.xml"),
+        joinpath(FF_DIR, "testing", "ethanol_garnet.xml");
+        custom_residue_templates=joinpath(FF_DIR, "testing", "ethanol_garnet_residues.xml"),
         units=false, float_type=Float64)
     return System(joinpath(DATA_DIR, "ethanol_vac.pdb"), ff;
                   units=false, grad_safe=true, center_coords=false)
 end
 
 function water_system()
-    ff = MolecularForceField(joinpath(FF_DIR, "tip3p_standard.xml");
+    ff = MolecularForceField(joinpath(FF_DIR, "tip3p.xml");
                              units=false, float_type=Float64)
     return System(joinpath(DATA_DIR, "water_3mol_cubic.pdb"), ff;
                   units=false, grad_safe=true, dist_cutoff=0.8, dist_buffer=0.1)

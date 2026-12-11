@@ -19,7 +19,7 @@ override (the build reports nothing else).
 const DATA_DIR = joinpath(dirname(pathof(Molly)), "..", "data")
 const FT = Float32
 const WATER_FF = MolecularForceField(
-    joinpath(DATA_DIR, "force_fields", "tip3p_standard.xml"); units=true, float_type=FT)
+    joinpath(DATA_DIR, "force_fields", "tip3p.xml"); units=true, float_type=FT)
 const TEMPERATURES = (290, 300, 310)
 
 water_state(T; dispersion_correction=false) = ThermoState(

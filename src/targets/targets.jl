@@ -3,7 +3,9 @@ using LinearAlgebra
 using Molly
 using Unitful
 
-export AbstractTarget, EnsembleAverage, AverageTarget, DerivedTarget
+export EnsembleAverage, AverageTarget, DerivedTarget
+public AbstractTarget, TargetEvaluation, FreeEnergyDifference, target_entries, target_requirements,
+       target_values, target_gradients, average, average_gradient, parameters, active_names
 
 # Targets on top of observables. A target declares
 #   scalar entries (label, family, reference, scale, weight, unit) and, through the target

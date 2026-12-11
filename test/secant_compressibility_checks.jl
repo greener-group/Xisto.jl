@@ -3,6 +3,7 @@ using Test
 using TOML
 
 using Xisto
+using Xisto: AbstractTarget
 using Xisto: MBARReplayESSPolicy, TSSValiditySettings, checkpoints_dir, fitted_legs,
     named_ess_baselines, named_mbar_weight_kl, named_support_diagnostics,
     optimisation_targets, select_legs, target_set_values, template_states

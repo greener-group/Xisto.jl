@@ -7,6 +7,8 @@
 #   Its application to replay sources is in `gradients/replay_gradients.jl`
 #   (`mapped_replay_source`).
 
+public constraint_geometry_parameters
+
 using LinearAlgebra
 using Unitful
 

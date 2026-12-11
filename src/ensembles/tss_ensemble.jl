@@ -1,4 +1,5 @@
 export TSSEnsemble
+public template_states
 
 """
     TSSEnsemble(thermo_states; n_md_steps, self_adjustment_steps=1, adaptive, production,
@@ -93,6 +94,12 @@ end
 # `sample!`, `archive`, `replay_reference`, `carry_state`. `TSSEnsemble` is its only
 # implementation.
 
+"""
+    Xisto.template_states(ensemble::TSSEnsemble)
+
+The `ThermoState`s the ensemble was built from, in state order. They are templates: each
+epoch samples copies of them, so they keep their initial configurations.
+"""
 template_states(ens::TSSEnsemble) = ens.thermo_states
 
 """

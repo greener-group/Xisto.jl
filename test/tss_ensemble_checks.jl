@@ -16,7 +16,7 @@ const DT = FT(2)u"fs"
 const TEMPERATURES = FT.((290, 300, 310)) .* u"K"
 
 const WATER_FF = MolecularForceField(
-    joinpath(DATA_DIR, "force_fields", "tip3p_standard.xml"); units=true, float_type=FT)
+    joinpath(DATA_DIR, "force_fields", "tip3p.xml"); units=true, float_type=FT)
 
 # Three waters in a 2 nm box (Molly's bundled data).
 water_box() = System(

@@ -3,6 +3,7 @@ using Molly
 using Unitful
 
 export ReducedPotential
+public observable, observable_gradient, observable_coordinate_gradient, uses_neighbors
 
 """
     ReducedPotential(; per=1, state=nothing)

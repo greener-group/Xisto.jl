@@ -239,7 +239,7 @@ end
 # Two states of a three-molecule water box and one density target on both: a single
 # logged request (`observable_1`) whose series is shared by the two entries.
 const SYNTHETIC_FORCE_FIELD = MolecularForceField(
-    joinpath(dirname(pathof(Molly)), "..", "data", "force_fields", "tip3p_standard.xml");
+    joinpath(dirname(pathof(Molly)), "..", "data", "force_fields", "tip3p.xml");
     units=true, float_type=Float32)
 synthetic_thermo_state(T) = ThermoState(
     System(joinpath(dirname(pathof(Molly)), "..", "data", "water_3mol_cubic.pdb"),

@@ -1,4 +1,4 @@
-export settings_from_env
+public settings_from_env
 
 # Settings surfaces. A policy declares its configurable fields and defaults once, as
 # `policy_defaults(::Type{P})`, and its keyword constructor reads them through

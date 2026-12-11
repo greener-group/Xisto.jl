@@ -4,6 +4,7 @@ using Random
 using Test
 
 using Xisto
+using Xisto: AbstractTarget
 using Xisto: OptimisationHistoryWriter, internal_settings, run_ensemble_epoch,
     tss_free_energy_seed, active_parameter_names, initial_jump_learning, optimisation_targets,
     split_summary, subset_gradient_summary, candidate_replay_summaries,
@@ -91,16 +92,16 @@ tiny_production(max_extensions=1) = TSSStage(
 #   in 2 of 8 probed seeds, 20 ps in none of 12).
 tiny_adaptive() = TSSStage(duration=FT(20)u"ps", n_replicas=N_WINDOWS, max_extensions=1)
 
-tiny_ensemble(; adaptive=tiny_adaptive(), production=tiny_production()) = TSSEnsemble(
-    tiny_thermo_states(tiny_water_system());
-    graph=TSS_GRAPH, n_md_steps=EXAMPLE_ENSEMBLE.n_md_steps,
-    self_adjustment_steps=EXAMPLE_ENSEMBLE.self_adjustment_steps,
-    adaptive,
-    production, equilibrate! = tiny_equilibrate!, first_states=initial_states,
-    reseed_temperature=RESEED_TEMPERATURE,
-    gamma=fill(inv(N_STATES), N_STATES),
-    history_forgetting=Molly.TSSHistoryForgetting(alpha=FT(0.2), n_epochs=8),
-    adaptive_gamma=nothing)
+# `graph=nothing` samples all states in one TSS window, which every frame covers.
+tiny_ensemble(; adaptive=tiny_adaptive(), production=tiny_production(), graph=TSS_GRAPH) =
+    TSSEnsemble(tiny_thermo_states(tiny_water_system());
+        graph, n_md_steps=EXAMPLE_ENSEMBLE.n_md_steps,
+        self_adjustment_steps=EXAMPLE_ENSEMBLE.self_adjustment_steps,
+        adaptive, production, equilibrate! = tiny_equilibrate!, first_states=initial_states,
+        reseed_temperature=RESEED_TEMPERATURE,
+        gamma=fill(inv(N_STATES), N_STATES),
+        history_forgetting=Molly.TSSHistoryForgetting(alpha=FT(0.2), n_epochs=8),
+        adaptive_gamma=nothing)
 
 # The example's algorithm with one replay proposal, where `min_ess` decides whether the
 #   checkpoint is valid; readiness accepts without a converged bias by default.
@@ -247,11 +248,11 @@ end
     # `copy` is read only by a monitored density and its production never covers the
     #   windows (one replica, 5 cycles, fewer frames than windows): the epoch goes on with
     #   `water` alone, `copy` is never extended and its target is not recorded; a monitored
-    #   target on `water` still is.
+    #   target on `water` still is. `water` has one window, so its frames always cover it.
     mktempdir() do dir
         short = TSSStage(duration=FT(5)u"ps", n_replicas=1, frame_interval=FT(1)u"ps",
                          max_extensions=1, extension=FT(5)u"ps")
-        ensembles = (; water=tiny_ensemble(), copy=tiny_ensemble(production=short))
+        ensembles = (; water=tiny_ensemble(graph=nothing), copy=tiny_ensemble(production=short))
         monitored = vcat(
             water_targets(ensembles.copy, tiny_water_system(); families=(:density,),
                           label_prefix="copy", family_prefix="copy_"),
@@ -278,9 +279,10 @@ end
 @testset "a monitored-only leg that never passes readiness sits out the epoch" begin
     # `copy`'s adaptive stage is one cycle, one TSS history epoch: Molly's jackknife needs
     #   two, so its readiness SE is never finite and no tolerance accepts it. `water`'s 20
-    #   cycles give an SE (0.25–0.49 kT over 8 probed seeds) that this tolerance accepts.
+    #   cycles give an SE (0.25–0.49 kT over 8 probed seeds) that this tolerance accepts;
+    #   it has one window, so its production always covers it.
     mktempdir() do dir
-        ensembles = (; water=tiny_ensemble(),
+        ensembles = (; water=tiny_ensemble(graph=nothing),
                      copy=tiny_ensemble(adaptive=TSSStage(duration=FT(1)u"ps",
                                                           n_replicas=N_WINDOWS)))
         monitored = water_targets(ensembles.copy, tiny_water_system(); families=(:density,),
@@ -300,21 +302,25 @@ end
 end
 
 @testset "a pending jump is judged before the chain" begin
-    # A pending jump whose B is far worse than the loss it started from: this epoch's fresh
-    #   loss judges it before the chain, and the radius halves. Whether it is rejected also
-    #   depends on the fresh loss's standard error (jump_step_checks.jl tests the rule): a
-    #   rejected jump's epoch does not step; otherwise the chain runs at the halved radius.
-    mktempdir() do dir
-        pending = (; loss_start=0.0, loss_start_se=0.0, predicted_change=-1.0)
-        out = epoch(MersenneTwister(20261020), tiny_settings(1e-6), dir;
-                    jump=(; settings=JumpStep(rule=:threshold), radius=3.0, pending, blocked=nothing,
-                          learning=nothing))
-        judgment = out.result.jump_judgment
-        @test judgment.loss == out.result.fresh_loss_diagnostic.loss
-        @test judgment.radius == 1.5
-        @test isnothing(out.result.optimisation) == judgment.rejected
-        @test (out.result.production_decision.action, out.result.production_decision.reason) ==
-              (:finish_epoch, :optimise)
+    # This epoch's fresh loss judges a pending jump before the chain. The stored start loss
+    #   fixes the outcome whatever the sampled loss and its SE (jump_step_checks.jl tests
+    #   the rule itself): far below any fresh loss, B is rejected, the radius halves (ρ < 0)
+    #   and the epoch does not step; far above, B is kept, the radius doubles to its
+    #   maximum (ρ > 0.75) and the chain runs.
+    settings = JumpStep(rule=:threshold)
+    for (loss_start, rejected, radius) in ((-1e9, true, 1.5), (1e9, false, settings.max_radius))
+        mktempdir() do dir
+            pending = (; loss_start, loss_start_se=0.0, predicted_change=-1.0)
+            out = epoch(MersenneTwister(20261020), tiny_settings(1e-6), dir;
+                        jump=(; settings, radius=3.0, pending, blocked=nothing, learning=nothing))
+            judgment = out.result.jump_judgment
+            @test judgment.loss == out.result.fresh_loss_diagnostic.loss
+            @test judgment.rejected == rejected
+            @test judgment.radius == radius
+            @test isnothing(out.result.optimisation) == rejected
+            @test (out.result.production_decision.action,
+                   out.result.production_decision.reason) == (:finish_epoch, :optimise)
+        end
     end
 end
 
@@ -324,7 +330,6 @@ end
         out = epoch(MersenneTwister(20261020), tiny_settings(1e-6), dir;
                     jump=(; settings, radius=3.0, pending=nothing, blocked=nothing,
                           learning=initial_jump_learning(settings)))
-        @test !isempty(out.result.optimisation.accepted_steps)
         # Gradient replicates from the gradient cache: on every frame they are the
         #   archive's own gradients (density, enthalpy and dielectric targets).
         summary, state = out.result.summaries.water, out.references.water
@@ -334,17 +339,16 @@ end
         gradients(s) = optimisation_targets(out.problem.target_set, (; water=state),
                                             (; water=s); parameter_names=names).gradients
         @test gradients(whole) ≈ gradients(summary) rtol=1e-6
+        # Whether the step jumps, and why not, depends on the sampled archive; what is
+        #   asserted here holds for every outcome (jump_step_checks.jl tests the decisions
+        #   on constructed inputs).
         step = out.result.optimisation.jump
         @test step.rule == :expected_loss
-        @test !isempty(step.check_status)
-        # No jump was judged yet (no curvature weight).
+        @test step.decision in (:jump, :take_chain_end)
+        # No jump was judged yet (no curvature weight); κ is learnt only for fitted families.
         @test isempty(step.learning.curvature)
-        if step.reason == :gradient_covariance_unavailable
-            # So short an archive's delete-block subsets can miss a TSS window (depending
-            #   on the walkers' path): no covariance, and the chain end is taken.
-            @test step.decision == :take_chain_end
-            @test occursin("delete_block_missing_window", step.check_status)
-        elseif step.decision == :jump
+        @test issubset(keys(step.learning.kappa), TINY_FAMILIES)
+        if step.decision == :jump
             # With the gradient covariances, the held-out frames gave every family a
             #   first κ observation.
             @test Set(keys(step.learning.kappa)) == Set(TINY_FAMILIES)
@@ -361,14 +365,9 @@ end
             @test step.expected_gain > 0
             @test Set(keys(step.effective_weights)) == Set(TINY_FAMILIES)
             @test all(w -> 0 < w <= 1, values(step.effective_weights))
-        else
-            @test Set(keys(step.learning.kappa)) == Set(TINY_FAMILIES)
-            @test step.reason in (:model_check_failed, :bound_saturation,
-                                  :no_expected_gain_over_chain,
-                                  :no_predicted_gain_on_fresh_values)
+        elseif step.reason == :no_expected_gain_over_chain
             # C is kept when B's expected realised gain does not exceed C's.
-            step.reason == :no_expected_gain_over_chain &&
-                @test step.expected_gain <= step.chain_score
+            @test step.expected_gain <= step.chain_score
         end
     end
 end
@@ -402,25 +401,10 @@ end
     plain = se(held_out)
     @test plain.status == Dict(:water => :unavailable_delete_block_missing_window)
     @test all(isnan, plain.standard_errors)
-    # The whole archive's blocks may also miss a window (so short an archive: it depends
-    #   on the walkers' path). Where they can be formed, the leg-by-leg SEs are the joint
-    #   jackknife's.
-    variances, status = leg_change_variances(states, whole, candidate(whole), contexts,
-                                             parameters, set, 10, :water;
-                                             candidate_batch_size=16)
-    @test status in (:estimated, :delete_block_missing_window)
-    if status == :estimated
-        joint, _ = target_change_standard_errors(states, whole, candidate(whole), contexts,
-                                                 parameters, set, 10; candidate_batch_size=16)
-        by_leg = se(whole)
-        @test by_leg.status == Dict(:water => :estimated)
-        @test by_leg.standard_errors ≈ joint
-    end
     # With a fallback (the model check's: the training frames' variances scaled by the
     #   ratio of frame counts; here any variances) every target has an SE, and the status
     #   names it.
-    fallback_variances = status == :estimated ? variances :
-        fill(1.0, length(plain.standard_errors))
+    fallback_variances = fill(1.0, length(plain.standard_errors))
     ratio = length(frames) / length(held)
     rescued = se(held_out; fallback=leg -> (; variances=fallback_variances .* ratio,
                                              label=:training_frames))

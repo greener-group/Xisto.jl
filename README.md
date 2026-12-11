@@ -1,5 +1,9 @@
 # Xisto
 
+[![Build status](https://github.com/greener-group/Xisto.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/greener-group/Xisto.jl/actions/workflows/CI.yml)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/greener-group/Xisto.jl/blob/main/LICENSE.md)
+[![Documentation dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://greener-group.github.io/Xisto.jl/dev)
+
 Xisto (eXtended-ensemble Iterative Sampling and Trust-region Optimisation) fits force-field
 parameters to experimental data from extended-ensemble simulations run with
 [Molly.jl](https://github.com/JuliaMolSim/Molly.jl). One Times Square Sampling (TSS) simulation
@@ -14,13 +18,17 @@ whether the extrapolation is kept.
 The name is Galician for schist, the rock that garnet grows in: Xisto was written to refine
 force fields such as [Garnet](https://doi.org/10.1039/d6sc02874h).
 
+**Documentation:** <https://greener-group.github.io/Xisto.jl/dev/>, with a
+[tutorial](https://greener-group.github.io/Xisto.jl/dev/tutorial/) that runs a small fit in a few
+minutes on a CPU.
+
 ## Installation
 
 Xisto needs Julia 1.13.4 or later.
 
 ```julia
 using Pkg
-Pkg.add(url="https://github.com/<owner>/Xisto.jl")
+Pkg.add(url="https://github.com/greener-group/Xisto.jl")
 ```
 
 or, from a clone of this repository,

@@ -10,6 +10,7 @@ using Test
 using Molly
 using Unitful
 using Xisto
+using Xisto: AbstractTarget, free_energy_gradient
 using Xisto: ConditionalKLMetric, FreeEnergyDifference, OptimisationTargets,
     OptimiserSettings, ReplayFreeEnergies, ReplayObservableAverages,
     TSSReplayObservableGradients, TargetEntry, TargetEvaluation, TargetSet, active_names,
@@ -23,7 +24,7 @@ import Xisto: loss_curvature, loss_gradient, loss_value
 const DATA_DIR = joinpath(dirname(pathof(Molly)), "..", "data")
 const FT = Float32
 const WATER_FF = MolecularForceField(
-    joinpath(DATA_DIR, "force_fields", "tip3p_standard.xml"); units=true, float_type=FT)
+    joinpath(DATA_DIR, "force_fields", "tip3p.xml"); units=true, float_type=FT)
 
 water_state(T; name="T$(Int(T))") = ThermoState(
     System(joinpath(DATA_DIR, "water_3mol_cubic.pdb"), WATER_FF; float_type=FT,

@@ -1,6 +1,7 @@
 using Unitful
 
-export AbstractLoss, MSELoss, HuberLoss
+export MSELoss, HuberLoss
+public AbstractLoss, TargetEntry, loss_value, loss_gradient, loss_curvature
 
 """
     TargetEntry

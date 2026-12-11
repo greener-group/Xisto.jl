@@ -98,11 +98,12 @@ array_type; lambda_schedule)` returns one `ThermoState` per λ, named `lambda_<�
 soft-core sterics (a double exponential or Lennard-Jones 12-6), λ-scaled reaction-field,
 PME or plain Coulomb, and λ forms of the long-range dispersion corrections. The same file
 has `base_tss_system` (the solvated or vacuum base system) and `tss_integrators`. From
-`test/fixtures/ethanol_hydration.jl`:
+`test/fixtures/ethanol_hydration.jl`, where `ff`, `FT`, `DT`, `T0` and `P0` are the force field,
+float type, time step, temperature and pressure:
 
 ```julia
-# copied from examples/common/; lambda_ladder.jl uses `example_barostat` (barostat.jl) and
-# `dispersion_correction_force_field` (dispersion_correction.jl), so those come first
+# From examples/common/. lambda_ladder.jl uses barostat.jl and dispersion_correction.jl,
+# so include those first.
 include("barostat.jl")
 include("dispersion_correction.jl")
 include("lambda_ladder.jl")
@@ -153,8 +154,10 @@ water = TSSEnsemble(states;
   of 4 in the examples). Without a graph, TSS runs one window over all states.
 - The graph and every other keyword (`gamma`, `history_forgetting`, `adaptive_gamma`, …)
   are passed unchanged to every Molly `TSSState` that Xisto builds; Xisto adds no TSS
-  defaults of its own. `history_forgetting` is the one keyword that is required. `initial_f` is
-  not accepted: Xisto manages the starting bias.
+  defaults of its own. `history_forgetting` is the one keyword that is required: the readiness
+  check (and running several replicas) needs the forgetting history of the TSS states, and
+  without it the constructor throws an `ArgumentError`. `initial_f` is not accepted: Xisto
+  manages the starting bias.
 - `carry_bias=true` (the default) starts each epoch from the previous epoch's free
   energies.
 - `equilibrate!` is the equilibration hook (below).
@@ -188,17 +191,10 @@ replica. Durations are converted to TSS cycles with the states' `dt`, `n_md_step
 `self_adjustment_steps`; a duration shorter than one cycle is an error.
 
 The defaults are `TSSStage(; duration, n_replicas=1, frame_interval=nothing, max_extensions=0,
-extension=duration)`. With the default `max_extensions=0` nothing is ever repeated or extended: an
-adaptive stage that is not ready after its single attempt stops the run with an error (a leg that
-only monitored targets read sits out the epoch instead), and an invalid production archive is not
-extended, so the epoch ends with no chain and training stops. Set `max_extensions` on both stages
-of a real fit, as the examples do; [How a fit works](concepts.md#The-two-stages) gives the
-consequences in full.
-
-The readiness check uses Molly's jackknife of the TSS free energies, which needs the forgetting
-history of the TSS states. Hence `history_forgetting=Molly.TSSHistoryForgetting(...)` is a required
-keyword of [`TSSEnsemble`](@ref): without it the constructor throws an `ArgumentError`. Several
-replicas need the history too.
+extension=duration)`. With the default `max_extensions=0` nothing is ever repeated or extended, so
+one adaptive attempt that is not ready stops the run, and one invalid production archive ends
+training. Set `max_extensions` on both stages of a real fit, as the examples do;
+[The two stages](concepts.md#The-two-stages) lists the consequences.
 
 ### Equilibration hooks
 
@@ -402,7 +398,7 @@ The loss acts on the normalised residuals. [`MSELoss`](@ref)`()` (the default) i
 weighted mean squared error `Σ w·r²`. [`HuberLoss`](@ref)`(; delta=1.0)` equals it while
 every `|r| ≤ delta` and grows linearly beyond, which reduces the pull of outliers; `delta` is
 in tolerances. Pass the loss to the problem: `RefinementProblem(; ..., loss=HuberLoss(delta=2.0))`.
-A loss of your own is a subtype of [`AbstractLoss`](@ref) (see *Extending Xisto* below).
+A loss of your own is a subtype of [`Xisto.AbstractLoss`](@ref) (see *Extending Xisto* below).
 
 ## Parameters
 
@@ -467,19 +463,19 @@ The replay maps archived frames to the trial geometry. A fitted observable that 
 coordinates then needs a derivative in the coordinates: Enzyme's by default, or your own
 `Xisto.observable_coordinate_gradient` method. Piecewise-constant observables such as a
 binned RDF have none: the water example's `BinnedRDF` refuses, and its geometry runs use the
-kernel-smoothed `SmoothedRDF` instead. This is checked when the problem is built. The
-unexported `Xisto.constraint_geometry_parameters(sys)` lists a system's constraint-geometry
-parameters (`using Xisto: constraint_geometry_parameters`).
+kernel-smoothed `SmoothedRDF` instead. This is checked when the problem is built.
+[`Xisto.constraint_geometry_parameters`](@ref)`(sys)` lists a system's constraint-geometry
+parameters.
 
 ### Charges: `FixedCharges` and `QEqCharges`
 
-Charges are never selected through `bounds`; a [`ChargeModel`](@ref) trains them.
+Charges are never selected through `bounds`; a [`Xisto.ChargeModel`](@ref) trains them.
 [`FixedCharges`](@ref)`()` (the default) trains none. [`QEqCharges`](@ref)`(; select,
 radius=0.25)` gives every selected charge parameter an electronegativity and a hardness
 latent, and computes the charges by QEq under molecular total-charge constraints: in each
 molecule, the total charge of its selected atoms stays at its current value, so a molecule
-whose charges are all selected keeps its net charge (a neutral molecule stays neutral). Both latents are bounded to `(1 ± radius)` times their values at the start of each
-epoch.
+whose charges are all selected keeps its net charge (a neutral molecule stays neutral). Both
+latents are bounded to `(1 ± radius)` times their values at the start of each epoch.
 
 ```julia
 charges = QEqCharges(select=["atom_O1_charge", "atom_H1_charge"], radius=0.25)
@@ -529,11 +525,11 @@ below).
 RefinementProblem(; ensembles=(; water, solvated, vacuum), targets, parameters,
                   loss=MSELoss(), family_weights=(dielectric=0.5,),
                   split=SplitValidation(targets; tolerance_scale=1.0),
-                  monitored=AbstractTarget[])
+                  monitored=Xisto.AbstractTarget[])
 ```
 
 `ensembles` is a `NamedTuple`; every target must refer to one of its ensembles (by identity).
-`targets` and `monitored` are vectors of targets (use `AbstractTarget[]` to collect mixed
+`targets` and `monitored` are vectors of targets (use `Xisto.AbstractTarget[]` to collect mixed
 target types). `family_weights` is a `NamedTuple` or a dictionary; unlisted families have
 weight 1.
 
@@ -623,17 +619,17 @@ Pass a [`ConvergenceRule`](@ref)`(; patience=2, significance=1.0)` to `refine!` 
 measurable progress (fresh loss at its own noise floor, no significant decrease over the
 last `patience + 1` epochs, or a chain that predicts no significant decrease), training
 stops and the validation epochs run. Without it, training stops only at `n_epochs` or on
-the other conditions below; the evidence is recorded either way.
+the other conditions listed under *Running a fit* below; the evidence is recorded either way.
 
 ### `settings_from_env`
 
-[`settings_from_env`](@ref)`(ReplayTrustRegion, ENV; prefix, defaults...)` builds the
+[`Xisto.settings_from_env`](@ref)`(ReplayTrustRegion, ENV; prefix, defaults...)` builds the
 algorithm from environment variables named `<PREFIX>_<FIELD>`, then the keyword defaults,
 then the struct's own defaults:
 
 ```julia
-algorithm = settings_from_env(ReplayTrustRegion, ENV; prefix="MYFIT_ALGORITHM",
-                              kl_target=0.1, jump=JumpStep(rule=:expected_loss))
+algorithm = Xisto.settings_from_env(ReplayTrustRegion, ENV; prefix="MYFIT_ALGORITHM",
+                                    kl_target=0.1, jump=JumpStep(rule=:expected_loss))
 # MYFIT_ALGORITHM_KL_TARGET=0.05 MYFIT_ALGORITHM_FISHER_DAMPING=none julia ...
 ```
 
@@ -651,7 +647,8 @@ result = refine!(build_problem, algorithm;
                  run_dir="runs/my_fit", n_epochs=10, n_validation_epochs=1, seed=20240520,
                  resume=false, show_progress=false,
                  convergence=nothing,
-                 validation=nothing, initial_parameters=nothing,
+                 validation=nothing,
+                 initial_parameters=nothing, initial_parameters_source=nothing,
                  leg_devices=nothing, max_concurrent_legs=nothing)
 ```
 
@@ -726,8 +723,8 @@ measured timings.
 
 ### The result
 
-`refine!` returns a [`RefinementResult`](@ref) with fields `run_dir`, `epochs` (one
-[`EpochRecord`](@ref) per epoch this call ran), `parameters` (the latest trained parameters,
+`refine!` returns a [`Xisto.RefinementResult`](@ref) with fields `run_dir`, `epochs` (one
+[`Xisto.EpochRecord`](@ref) per epoch this call ran), `parameters` (the latest trained parameters,
 an `FFParameterSet{Float64}` over every ensemble's parameters: the run's result),
 and, as a diagnostic, `best_epoch`, `best_parameters` and `best_loss` (the checkpoint with
 the lowest fresh-archive loss). Each `EpochRecord` has `epoch`, `validation`,
@@ -737,12 +734,12 @@ directory ([outputs](outputs.md)).
 
 ## Extending Xisto
 
-The interfaces below are unexported functions; add methods to them qualified with
+The interfaces below are public but not exported; add methods to them qualified with
 `Xisto.` (or `import` them), as the tests do.
 
 ### A custom target
 
-A target is a subtype of [`AbstractTarget`](@ref) with methods of four functions:
+A target is a subtype of [`Xisto.AbstractTarget`](@ref) with methods of four functions:
 
 - `Xisto.target_entries(t)`: one `(label, family, reference, scale, weight)` named tuple per
   scalar entry, in the order of its values. `reference` and `scale` may carry units (of one
@@ -759,13 +756,13 @@ A target is a subtype of [`AbstractTarget`](@ref) with methods of four functions
 `ev` is a `Xisto.TargetEvaluation`. Read it with `Xisto.average(ev, a)` (a plain value in the
 observable's unit), `Xisto.average_gradient(ev, a)` (components × active parameters),
 `Molly.free_energy_difference(ev, ensemble, i, j)` and
-[`free_energy_gradient`](@ref)`(ev, ensemble, i, j)` (energy units), `Xisto.parameters(ev)`
+[`Xisto.free_energy_gradient`](@ref)`(ev, ensemble, i, j)` (energy units), `Xisto.parameters(ev)`
 (an `FFParameterSet`) and `Xisto.active_names(ev)` (the column order of the gradients).
 
 A target on two averages (which a `DerivedTarget` could also express):
 
 ```julia
-struct DensityDrop{A<:EnsembleAverage} <: AbstractTarget
+struct DensityDrop{A<:EnsembleAverage} <: Xisto.AbstractTarget
     hot::A
     cold::A
 end
@@ -788,7 +785,7 @@ A target on the parameters alone, such as a fit to quantum-chemical energies, ne
 requirements (from `test/target_checks.jl`):
 
 ```julia
-struct ParameterTarget <: AbstractTarget end
+struct ParameterTarget <: Xisto.AbstractTarget end
 Xisto.target_entries(::ParameterTarget) = [(label="theta_sum", family=:prior,
     reference=1.0u"kJ/mol", scale=0.1u"kJ/mol", weight=1.0)]
 Xisto.target_values(::ParameterTarget, ev) = (θ = Xisto.parameters(ev);
@@ -801,7 +798,7 @@ targets and the history files.
 
 ### A custom loss
 
-A loss is a subtype of [`AbstractLoss`](@ref) with methods of three functions of the
+A loss is a subtype of [`Xisto.AbstractLoss`](@ref) with methods of three functions of the
 normalised residuals `r` and the effective weights `w` (normalised so that `sum(w) == 1`):
 
 - `Xisto.loss_value(loss, r, w)`: the loss;
@@ -817,7 +814,7 @@ drops `entries`. The loss must be additive over families and linear in `w`. The 
 of the tests:
 
 ```julia
-struct CauchyLoss <: AbstractLoss
+struct CauchyLoss <: Xisto.AbstractLoss
     c::Float64
 end
 Xisto.loss_value(l::CauchyLoss, r, w) = sum(w .* l.c^2 .* log1p.((r ./ l.c) .^ 2))
@@ -851,7 +848,7 @@ hand-written `observable_gradient` and `observable_coordinate_gradient`, and
 
 ### Charge models and parameter families
 
-A charge model of your own is a subtype of [`ChargeModel`](@ref) with a `select` field and
+A charge model of your own is a subtype of [`Xisto.ChargeModel`](@ref) with a `select` field and
 methods of `Xisto.charge_model_init`, `Xisto.charge_model_eval` and
 `Xisto.charge_model_save`; the `ChargeModel` docstring gives their contract, and
 `test/fit_parameters_checks.jl` has a small example (`ShiftCharges`). For an interaction
@@ -873,11 +870,10 @@ assigns its parameters a regularisation family, which takes a term from
   fails when its overlap graph is disconnected, and the readiness standard error accumulates
   over every gap of a ladder. The examples use windows of four states
   (`Molly.tss_grid_graph((n,); window_size=(4,), periodic=(false,))`) and λ schedules of
-  12 states (16 for the cyclodextrin example's guest legs). The water example's comments on its 48-state ladder show how long a ladder can
-  take to reach readiness.
-- **Readiness.** It uses the `history_forgetting` that every ensemble must have among its TSS
-  keywords (see *Stages and replicas*). For its 48-state ladder the water example uses four replicas per
-  stage and a readiness of 0.5 kT, because one walker did not reliably reach readiness; the
+  12 states (16 for the cyclodextrin example's guest legs). The water example's comments on its
+  48-state ladder show how long a ladder can take to reach readiness.
+- **Readiness.** For its 48-state ladder the water example uses four replicas per stage and a
+  readiness tolerance of 0.5 kT, because one walker did not reliably reach readiness; the
   adaptive stage's `max_extensions` allows repeated attempts.
 - **Tolerances.** The scale is the error you would accept. It also sets the default split
   tolerances and the noise floor of the convergence rule: with a tolerance far below the

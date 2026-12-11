@@ -1,6 +1,8 @@
 # Regularisation families and coupled bounds, keyed on Molly's interaction types and fields
 #   (`parameter_key_sources` in molly_compat.jl), never on parameter names.
 
+public parameter_family
+
 """
     Xisto.parameter_family(interaction_type::Type, field::Symbol) -> Symbol
 

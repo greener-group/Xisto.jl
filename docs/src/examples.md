@@ -147,8 +147,10 @@ with these options:
 | `--stage=1`, `--stage=2 --start=<checkpoint>` | The two-stage Garnet fit (below) |
 | `--density-only` | A diagnostic: fit only the density's level and slope (Garnet or TIP3P; not with `--evaluate` or `--stage=1`) |
 
-Without `--stage` the script runs one stage with the settings of stage 2. `--forcefield=tip3p` without `--tip3pfb-protocol` fits TIP3P's density level and slope, secant compressibility, dielectric constant and self-solvation free energy. A model that is not
-Garnet or TIP3P (`tip3pfb`, `opc3`, `spce`, `tip4pfb`) is only evaluated, so it needs `--evaluate`.
+Without `--stage` the script runs one stage with the settings of stage 2. `--forcefield=tip3p`
+without `--tip3pfb-protocol` fits TIP3P's density level and slope, secant compressibility,
+dielectric constant and self-solvation free energy. A model that is not Garnet or TIP3P
+(`tip3pfb`, `opc3`, `spce`, `tip4pfb`) is only evaluated, so it needs `--evaluate`.
 
 **The TIP3P-FB protocol fits** start from two points and fit water to the targets of TIP3P-FB, with
 `--tip3pfb-protocol`. The protocol uses TIP3P-FB's own table of IAPWS-95 properties (density, heat
@@ -282,8 +284,8 @@ Both scripts have the same shape, and the parts to change for your own problem a
 ### Shared recipes
 
 The recipes in `examples/common/` are plain scripts that the examples `include`. They are example
-code, built on the exported API and a few unexported names, and they are meant to be copied and
-changed. Include them in this order, because later ones use earlier ones:
+code, built on Xisto's public API and a few internal functions, and they are meant to be copied
+and changed. Include them in this order, because later ones use earlier ones:
 `reference_data.jl`, `properties.jl`, `barostat.jl`, `dispersion_correction.jl`,
 `lambda_ladder.jl`, `self_solvation.jl`.
 
@@ -297,7 +299,7 @@ changed. Include them in this order, because later ones use earlier ones:
 | `self_solvation.jl` | `self_solvation_states`, `self_solvation_ensemble`, `self_solvation_target` and `self_solvation_reference`: the two legs of a self-solvation free energy, from the liquid and from vacuum, and its experimental value |
 
 A new observable follows the pattern of `DipoleStatistics` and `VolumeStatistics` in
-`properties.jl`: a callable `<: Function` with methods of the unexported `Xisto.observable_gradient`,
+`properties.jl`: a callable `<: Function` with methods of `Xisto.observable_gradient`,
 `Xisto.depends_on_parameters` and related hooks where the default is not right. The hooks are
-documented under [Internals](internals.md), and [Defining a fit](guide.md) explains when each is
-needed.
+listed in the [API reference](api.md#Extending-Xisto), and
+[Custom observables](guide.md#Custom-observables) explains when each is needed.

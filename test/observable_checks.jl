@@ -17,13 +17,20 @@ using Xisto: MBARReplayWeights, ObservableRequest, ReducedPotentialDirectGradien
 const DATA_DIR = joinpath(dirname(pathof(Molly)), "..", "data")
 const FT = Float32
 const WATER_FF = MolecularForceField(
-    joinpath(DATA_DIR, "force_fields", "tip3p_standard.xml"); units=true, float_type=FT)
+    joinpath(DATA_DIR, "force_fields", "tip3p.xml"); units=true, float_type=FT)
 
 # Three TIP3P waters in a 2 nm box (Molly's bundled data), NPT states at three temperatures.
-water_box(; solvent_dielectric=FT(78.3)) = System(
-    joinpath(DATA_DIR, "water_3mol_cubic.pdb"), WATER_FF; float_type=FT,
-    dist_cutoff=FT(0.8)u"nm", dist_buffer=FT(0.1)u"nm",
-    nonbonded_method=SetupCoulombReactionField(; solvent_dielectric))
+#   `lennard_jones=false` drops the Lennard-Jones term: another energy function with the same
+#   parameter values.
+function water_box(; solvent_dielectric=FT(78.3), lennard_jones=true, rigid_water=false)
+    sys = System(
+        joinpath(DATA_DIR, "water_3mol_cubic.pdb"), WATER_FF; float_type=FT,
+        dist_cutoff=FT(0.8)u"nm", dist_buffer=FT(0.1)u"nm",
+        nonbonded_method=SetupCoulombReactionField(; solvent_dielectric), rigid_water)
+    lennard_jones && return sys
+    return System(sys; pairwise_inters=filter(!(inter -> inter isa LennardJones),
+                                              sys.pairwise_inters))
+end
 
 water_state(T; name="T$(Int(T))", kwargs...) = ThermoState(
     water_box(; kwargs...), Langevin(dt=FT(2)u"fs", temperature=FT(T)u"K",
@@ -198,14 +205,50 @@ end
     @test results[1] === results[2] === results[3]
     @test results[4] === results[5] && results[6] !== results[7]
     @test results[8] === results[9] === logged[observable(DensityLogger(1))]
+    # States whose parameter values differ are refused: the replay injects one value of
+    #   each parameter into every state, so it would replay this one at dielectric 78.3.
+    eps10 = water_state(300; name="eps10", solvent_dielectric=FT(10))
+    refused = try
+        molly_gradient_context([first(STATES), eps10])
+    catch err
+        err
+    end
+    @test refused isa ArgumentError &&
+          occursin("inter_CO_solvent_dielectric", sprint(showerror, refused))
     # A state with another energy function is evaluated on its own system.
-    other = molly_gradient_context([first(STATES), water_state(300; name="eps10",
-                                                               solvent_dielectric=FT(10))])
+    other = molly_gradient_context([first(STATES), water_state(300; name="noLJ",
+                                                               lennard_jones=false)])
     @test Xisto.evaluation_state(dipole, other, 2) == 2
     @test Xisto.evaluation_state(dipole, CTX, 3) == 1
     split_results = observable_frame_values(other, FRAMES, other.params,
                                             [(energy, 1), (energy, 2)])
     @test split_results[1] !== split_results[2]
+    # The replayed energies are those of each state's own Hamiltonian.
+    for state_i in 1:2, (frame_i, frame) in pairs(FRAMES)
+        coords, boundary = frame_geometry(frame, Float64)
+        sys = System(other.thermo_states[state_i].system; coords, boundary)
+        @test split_results[state_i][frame_i] ≈
+              potential_energy(sys, find_neighbors(sys); n_threads=1) rtol=1e-10
+    end
+end
+
+# The replay maps every state's frames with one constraint geometry: states whose
+#   constrained geometry differs (here the rigid waters' O–H length) are refused, by name.
+@testset "states with another constrained geometry are refused" begin
+    r0 = "inter_HB_tip3p-O/tip3p-H_r0"
+    rigid = water_state(300; name="rigid", rigid_water=true)
+    geometry = FFParameterSet(rigid.system)
+    geometry[r0] *= 1.01
+    stretched = Xisto.thermo_state_with_system(
+        rigid, Xisto.with_constraint_geometry(rigid.system, geometry))
+    @test molly_gradient_context([rigid, water_state(310; rigid_water=true)]) isa
+          Xisto.MollyGradientContext
+    refused = try
+        molly_gradient_context([rigid, stretched])
+    catch err
+        err
+    end
+    @test refused isa ArgumentError && occursin(r0, sprint(showerror, refused))
 end
 
 # A general interaction with no energy that counts the energy evaluations.
@@ -245,7 +288,7 @@ end
         counted_state(290, 1; name="T290"), counted_state(300, 1; name="T300"),
         counted_state(300, 5000; name="T300_5kbar"), counted_state(310, 9000; name="T310"),
         counted_state(305, nothing; name="T305_NVT"),
-        counted_state(300, 1; name="eps10", solvent_dielectric=FT(10)),
+        counted_state(300, 1; name="noLJ", lennard_jones=false),
         counted_state(300, 1; name="T300_excluded", excluded=(1, 7))])
     @test isnothing(ctx.thermo_states[5].p)
     targets = collect(eachindex(ctx.thermo_states))
@@ -275,6 +318,10 @@ end
     end
     @test n == length(groups) * length(FRAMES)
     @test physical_u ≈ direct rtol=1e-12
+    # Without workers or PME as well: Molly's `assemble_mbar_inputs` would evaluate every
+    #   state with the interactions all states share and the first state's neighbour finder.
+    @test mbar_physical_reduced_potentials(ctx, FRAMES, params; check_archive=false) ≈
+          direct rtol=1e-12
 
     requests = [[(ReducedPotential(per=3), k) for k in targets];
                 (ReducedPotential(per=3, state="T310"), 1)]
@@ -288,7 +335,7 @@ end
     # (U + pV)/per: equal at equal pressures, whatever the temperature
     @test served[1] ≈ served[2] && !isapprox(served[2], served[3]) && served[end] == served[4]
     @test !isapprox(served[7], served[2])
-    # Through the targets' requests, from the matrix Molly assembles (no PME).
+    # Through the targets' requests, from the matrix of physical reduced potentials (no PME).
     sources = (h1=ObservableRequest(ReducedPotential(), 3, nothing),
                h2=ObservableRequest(ReducedPotential(), 6, nothing))
     logged = (h1=zeros(length(FRAMES)), h2=zeros(length(FRAMES)))
@@ -380,7 +427,7 @@ end
     # With a fixed state of the same energy function and pressure, each state keeps its
     #   own row; a state with another energy function takes the fixed state's.
     mixed = molly_gradient_context(
-        [STATES[1], STATES[2], water_state(300; name="eps50", solvent_dielectric=FT(50))])
+        [STATES[1], STATES[2], water_state(300; name="noLJ", lennard_jones=false)])
     term = observable_direct_gradients(mixed, FRAMES, mixed.params,
                                        ReducedPotential(per=3, state=1), 2)
     @test term.rows == [1, 2, 1]
