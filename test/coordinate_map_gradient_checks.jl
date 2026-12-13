@@ -278,7 +278,9 @@ end
             fd = fourth_order(replayed_values, 1e-6 * abs(value))
             for f in eachindex(frames)
                 scale = max(maximum(abs, fd[f]), 1e-12)
-                @test maximum(abs, direct[f, j] .- fd[f]) <= 1e-6 * scale + 1e-9
+                # The absolute floor sits above the finite-difference rounding noise
+                #   (about 1e-9 here) for entries whose true derivative is zero.
+                @test maximum(abs, direct[f, j] .- fd[f]) <= 1e-6 * scale + 1e-8
             end
         end
     end
